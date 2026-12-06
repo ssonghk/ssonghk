@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<title>DFA α1 존2 모니터</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c232c;--line:#30363d;--text:#e6edf3;--muted:#8b949e;
+  --green:#3fb950;--yellow:#e3b341;--red:#f85149;--gray:#6e7681;--blue:#58a6ff;--violet:#a371f7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:1400px;padding:8px 10px calc(86px + env(safe-area-inset-bottom));background:var(--bg);color:var(--text);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans KR","Apple SD Gothic Neo",sans-serif}
+body.demo{border-top:6px solid var(--violet)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:1.1rem;margin:2px 0}
+h2{font-size:.85rem;color:var(--muted);margin:10px 0 6px;font-weight:600}
+.badge{background:var(--violet);color:#fff;font-weight:800;font-size:1.5rem;padding:2px 18px;border-radius:8px;letter-spacing:.15em}
+.banner{background:#3a1d1f;border:1px solid var(--red);color:#ffdcd7;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:.9rem}
+.status{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;min-height:30px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);font:inherit;font-size:.76rem;text-align:left;word-break:keep-all}
+button.chip{cursor:pointer}
+.chip.ok{border-color:var(--green)}.chip.warn{border-color:var(--yellow)}.chip.bad{border-color:var(--red);color:#ffb3ad}
+.msg{background:var(--panel);border-left:4px solid var(--blue);border-radius:6px;padding:8px 10px;font-size:.92rem;min-height:2.4em;margin:6px 0}
+.msg.ok{border-left-color:var(--green)}.msg.warn{border-left-color:var(--yellow)}.msg.bad{border-left-color:var(--red)}
+.disclaimer{margin:4px 0 8px;font-size:.88rem;color:var(--yellow);font-weight:600}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}
+.lbl{font-size:.75rem;color:var(--muted)}
+.val{font-size:2rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:.72rem;color:var(--muted);min-height:1.1em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.arrow{font-size:.62em;margin-left:3px}
+.g{color:var(--green)}.y{color:var(--yellow)}.r{color:var(--red)}.n{color:var(--muted)}
+.judge{display:flex;gap:8px;align-items:baseline;margin:3px 0;font-size:.95rem}
+.tag{flex:0 0 3em;font-size:.75rem;color:var(--muted)}
+.advice{margin:8px 0;padding:10px;border-radius:8px;font-size:1.1rem;font-weight:700;border:2px solid var(--line);background:var(--panel2)}
+.advice.g{border-color:var(--green)}.advice.y{border-color:var(--yellow)}.advice.r{border-color:var(--red)}
+.top-advice{display:none}                        /* 낮은 가로 화면에서만 위쪽에 한 줄 조언을 한 번 더 보여 줌 */
+.drift{font-size:.9rem;margin:4px 0}
+.small{font-size:.78rem}.muted{color:var(--muted)}
+.gauge{margin:12px 0 4px}
+.gbar{position:relative;display:flex;height:22px;border-radius:6px;border:1px solid var(--line)}
+.gz{height:100%}.gz.r{background:#6b2421;border-radius:5px 0 0 5px}.gz.y{background:#6b5314}.gz.g{background:#1d5a2a;border-radius:0 5px 5px 0}
+.gline{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#e6edf3}
+.gmark{position:absolute;top:-5px;width:8px;height:32px;margin-left:-4px;background:#fff;border-radius:4px;box-shadow:0 0 0 2px #000}
+.gauge.off .gbar{filter:grayscale(1) brightness(.6)}.gauge.off .gmark{display:none}
+.gscale{position:relative;height:16px;font-size:.72rem;color:var(--muted);margin-top:2px}
+.gscale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.gnames{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted)}
+.legend{font-size:.75rem;color:var(--muted);margin:6px 0 0}
+.chartbox canvas{display:block;width:100%;height:300px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit}
+.btns button,.bottombar button,.dlg-btns button,.ramp-head button,.files button{min-height:48px;padding:8px 14px;border-radius:10px;
+  border:1px solid var(--line);background:#21262d;color:var(--text);font-size:.95rem;cursor:pointer;word-break:keep-all}
+.btns button{flex:1 1 calc(33% - 8px);min-width:96px}
+button.primary{background:#1f6feb;border-color:#1f6feb;color:#fff}
+button.dim{opacity:.55}
+button.active{outline:2px solid var(--violet)}
+button:active{transform:translateY(1px)}
+.bottombar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(13,17,23,.96);border-top:1px solid var(--line);z-index:5}
+.bottombar button{flex:1}
+button.danger{background:#b62324;border-color:#f85149;color:#fff;font-weight:800;font-size:1.1rem}
+button.warnbtn{background:#5a3e0a;border-color:var(--yellow);color:#fff}
+.ramp{border-color:var(--violet);margin-bottom:10px}
+.ramp-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ramp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px;margin-top:6px}
+.big{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.selftest{margin:14px 0 4px;color:var(--muted)}.selftest.bad{color:var(--red);font-weight:700}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;
+  width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 30px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{color:var(--text);font-size:1.05rem;margin:0 0 8px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px}
+legend{color:var(--muted);font-size:.8rem}
+.field{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}
+.field input{width:7.5em;min-height:40px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#0d1117;color:var(--text);font:inherit}
+.field input.bad{border-color:var(--red)}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:.9rem;min-height:40px}
+.chk input{width:22px;height:22px;flex:0 0 auto}
+.err{color:var(--red);font-size:.85rem;min-height:1em;margin:4px 0}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+.res-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #21262d;font-size:.9rem}
+.res-row strong{text-align:right}
+.res-row.bad{color:var(--red)}.res-row.warn{color:var(--yellow)}
+.scatter{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+.scatter canvas{display:block;width:100%;height:190px;background:#0d1117;border-radius:8px}
+@media (max-width:359px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.val{font-size:1.7rem}}
+@media (min-width:760px) and (orientation:landscape),(min-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.chartbox canvas{height:340px}.scatter{grid-template-columns:1fr 1fr}}
+@media (orientation:landscape) and (max-height:500px){   /* 핸들바 가로 거치: 위쪽을 줄여 숫자·조언이 첫 화면에 보이게 */
+  body{padding:4px 10px calc(66px + env(safe-area-inset-bottom))}
+  h1{font-size:.95rem;margin:0}.badge{font-size:1.1rem;padding:0 12px}
+  .banner{padding:4px 8px;margin:4px 0;font-size:.8rem}
+  .status{gap:4px;margin:4px 0}.chip{min-height:24px;padding:1px 7px;font-size:.7rem}
+  .msg{padding:4px 8px;min-height:0;font-size:.82rem;margin:4px 0}
+  .disclaimer{margin:2px 0 6px;font-size:.78rem}
+  .card{padding:6px 8px}.val{font-size:1.6rem}.chartbox canvas{height:230px}
+  .top-advice{display:block;margin:4px 0 6px;padding:5px 10px;font-size:1rem}
+  .bottombar{padding:5px 10px calc(5px + env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>DFA α1 존2 모니터</h1>
+  <span id="demoBadge" class="badge" hidden>데모</span>
+</header>
+<div id="bannerBle" class="banner" hidden>이 브라우저는 Web Bluetooth를 지원하지 않습니다(안드로이드/데스크톱 Chrome + HTTPS 필요). 데모 모드는 사용할 수 있습니다.</div>
+<div id="bannerSecure" class="banner" hidden>보안 컨텍스트가 아닙니다 — HTTPS 또는 localhost로 열어야 블루투스를 쓸 수 있습니다.</div>
+<div id="bannerTest" class="banner" hidden></div>
+<nav class="status" aria-label="기기 상태">
+  <button type="button" class="chip" id="chipHr" title="끊긴 기기는 눌러서 재연결">심박계: 대기</button>
+  <button type="button" class="chip" id="chipPm" title="끊긴 기기는 눌러서 재연결">파워미터: 대기</button>
+  <button type="button" class="chip" id="chipTr" title="끊긴 기기는 눌러서 재연결">로라: 대기</button>
+  <span class="chip" id="chipRr">RR: --</span>
+  <span class="chip" id="chipContact">접촉: --</span>
+  <span class="chip" id="chipSrc">파워: 없음</span>
+</nav>
+<div id="msg" class="msg" role="status" aria-live="polite">준비됨 — 심박계를 연결하거나 [데모 모드]로 먼저 확인하세요.</div>
+<p class="disclaimer">⚠ 추정값이며 의학적 진단이 아닙니다.</p>
+<div id="adviceTop" class="advice top-advice n" aria-hidden="true"></div>
+
+<section id="rampPanel" class="panel ramp" hidden>
+  <div class="ramp-head"><strong id="rampTitle">램프 테스트 진행 중</strong><button type="button" id="btnRampEnd" class="warnbtn">종료</button></div>
+  <div class="ramp-grid">
+    <div><div class="lbl">경과</div><div class="big" id="rpElapsed">0:00</div></div>
+    <div><div class="lbl">현재 α1</div><div class="big" id="rpAlpha">--</div></div>
+    <div><div class="lbl">창 평균 HR</div><div class="big" id="rpHr">--</div></div>
+    <div><div class="lbl">창 평균 파워</div><div class="big" id="rpPower">--</div></div>
+    <div><div class="lbl">목표 파워</div><div class="big" id="rpTarget">--</div></div>
+  </div>
+  <p class="small muted" id="rampHint"></p>
+</section>
+
+<main class="layout">
+  <div class="col">
+    <section class="cards" aria-label="현재 값">
+      <div class="card"><div class="lbl">심박</div><div class="val" id="vHr">--</div><div class="sub" id="sHr">bpm</div></div>
+      <div class="card"><div class="lbl">DFA α1</div><div class="val" id="vAlpha"><span id="vAlphaNum">--</span><span id="vAlphaArrow" class="arrow"></span></div><div class="sub" id="sAlpha">--</div></div>
+      <div class="card"><div class="lbl">파워(3초)</div><div class="val" id="vPower">--</div><div class="sub" id="sPower">W</div></div>
+      <div class="card"><div class="lbl">케이던스</div><div class="val" id="vCad">--</div><div class="sub">rpm</div></div>
+      <div class="card"><div class="lbl">아티팩트(120초)</div><div class="val" id="vArt">--</div><div class="sub" id="sArt">--</div></div>
+      <div class="card"><div class="lbl">세션 경과</div><div class="val" id="vElapsed">--:--</div><div class="sub" id="sElapsed">대기</div></div>
+    </section>
+    <section class="panel" aria-label="강도 판정">
+      <div class="judge"><span class="tag">α1</span><span id="zAlpha" class="n">판정 보류</span></div>
+      <div class="judge"><span class="tag">심박</span><span id="zHr" class="n">--</span></div>
+      <div class="judge"><span class="tag">파워</span><span id="zPower" class="n">--</span></div>
+      <div id="advice" class="advice n">심박계를 연결하세요</div>
+      <div id="zDrift" class="drift muted"></div>
+      <div class="small muted">드리프트·Δα1 색 기준은 코칭 경험칙이며 검증된 기준값 아님</div>
+      <div class="gauge off" id="gauge" aria-hidden="true">
+        <div class="gbar">
+          <div class="gz r" id="gzR"></div><div class="gz y" id="gzY"></div><div class="gz g" id="gzG"></div>
+          <div class="gline" id="gLine2"></div><div class="gline" id="gLine1"></div>
+          <div class="gmark" id="gMark"></div>
+        </div>
+        <div class="gscale"><span style="left:0;transform:none">0.2</span><span id="gL2">0.50</span><span id="gL1">0.75</span><span style="right:0;left:auto;transform:none">1.2</span></div>
+        <div class="gnames"><span>고강도(VT2 위)</span><span>템포~역치</span><span>존2 이하</span></div>
+      </div>
+      <p class="legend">참고: VT1≈첫 젖산 상승, VT2≈두 번째 젖산 역치. 흔히 쓰는 2/4 mmol/L는 관례값이며 개인 실제값과 다를 수 있습니다.</p>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel chartbox">
+      <canvas id="chart" aria-label="최근 5분 심박·파워·α1 차트"></canvas>
+      <p class="small muted">위: 심박(빨강, 점선 HRVT1) · 가운데: 파워 3초(파랑, 점선 존2 목표·PVT1_ss, 보라 계단선 ERG 목표) · 아래: α1(초록, 점선 0.75·0.50, 무효 구간은 끊김) · 회색 음영: 신호 누락</p>
+    </section>
+    <section class="panel controls">
+      <h2>훈련</h2>
+      <div class="btns">
+        <button type="button" id="btnSession" class="primary">세션 시작</button>
+        <button type="button" id="btnZone2">존2 ERG</button>
+        <button type="button" id="btnMinus">−5%</button>
+        <button type="button" id="btnPlus">+5%</button>
+        <button type="button" id="btnRamp">램프 테스트</button>
+      </div>
+      <div id="files" class="files" hidden></div>
+      <h2>기기</h2>
+      <div class="btns">
+        <button type="button" id="btnHr" class="primary">심박계 연결</button>
+        <button type="button" id="btnHrAll">전체 기기 검색</button>
+        <button type="button" id="btnPm">파워미터 연결</button>
+        <button type="button" id="btnTr">로라 연결</button>
+        <button type="button" id="btnPrev">이전 기기 연결</button>
+        <button type="button" id="btnReconnect">재연결</button>
+      </div>
+      <h2>기타</h2>
+      <div class="btns">
+        <button type="button" id="btnSettings">설정</button>
+        <button type="button" id="btnDemo">데모 모드</button>
+      </div>
+    </section>
+  </div>
+</main>
+<footer id="selfTest" class="selftest small">자체 테스트 실행 중…</footer>
+
+<div class="bottombar">
+  <button type="button" id="btnErgStop" class="danger">■ ERG 정지</button>
+  <button type="button" id="btnWake">화면 꺼짐 방지 OFF</button>
+</div>
+
+<dialog id="dlgSettings">
+  <h2>설정</h2>
+  <fieldset><legend>개인 기준(호흡가스 검사 결과 등 직접 입력 가능, 비우면 없음)</legend>
+    <div id="setPersonal"></div>
+    <p class="small muted" id="setPersonalInfo"></p>
+    <button type="button" id="btnPersonalReset" class="warnbtn" style="min-height:44px;border-radius:8px;padding:6px 12px">개인 기준 초기화</button>
+  </fieldset>
+  <fieldset><legend>판정</legend><div id="setJudge"></div></fieldset>
+  <fieldset><legend>램프·ERG</legend><div id="setRamp"></div>
+    <label class="chk"><input type="checkbox" id="set_AUTO_LOWER">자동 하향: 존2 ERG 중 α1·심박이 기준을 넘으면 목표 −5%(3분 간격, 최대 −25%)</label>
+  </fieldset>
+  <fieldset><legend>센서</legend>
+    <label class="chk"><input type="checkbox" id="set_OPTICAL">광학 센서(손목·팔) — 켜면 α1을 계산하지 않고 심박만 사용</label>
+  </fieldset>
+  <p id="setErr" class="err"></p>
+  <div class="dlg-btns"><button type="button" id="btnSetCancel">취소</button><button type="button" id="btnSetSave" class="primary">저장</button></div>
+</dialog>
+
+<dialog id="dlgRamp">
+  <h2>램프 테스트</h2>
+  <p>가볍게 10분 워밍업 후 [시작]. 심혈관 질환이나 이상 증상이 있으면 하지 마세요.</p>
+  <p id="rampMode" class="small"></p>
+  <div class="field"><label for="rampHrMax">최대 심박 HR_MAX (bpm)</label><input id="rampHrMax" type="number" inputmode="numeric" min="100" max="230" step="1"></div>
+  <p class="small muted">심박이 HR_MAX에 도달하면 램프를 자동으로 끝냅니다. 값을 확인하고 [시작]을 누르세요.</p>
+  <p id="rampErr" class="err"></p>
+  <div class="dlg-btns"><button type="button" id="btnRampCancel">취소</button><button type="button" id="btnRampStart" class="primary">시작</button></div>
+</dialog>
+
+<dialog id="dlgResult">
+  <h2>램프 테스트 결과</h2>
+  <div id="resBody"></div>
+  <div class="scatter"><canvas id="scHr" aria-label="α1–심박 산점도"></canvas><canvas id="scPw" aria-label="α1–파워 산점도"></canvas></div>
+  <p class="small y">VT2 쪽 근거는 VT1보다 약함.</p>
+  <p class="small">존2 목표 파워로 20분 타 보고 α1이 0.75 이상, 심박이 HRVT1 아래로 안정되면 기준을 확정하세요.</p>
+  <p id="resSaveNote" class="small muted"></p>
+  <div class="dlg-btns"><button type="button" id="btnResClose">닫기</button><button type="button" id="btnResSave" class="primary">저장</button></div>
+</dialog>
+
+<dialog id="dlgConfirm">
+  <h2 id="cfTitle">확인</h2>
+  <p id="cfText"></p>
+  <div class="dlg-btns"><button type="button" id="cfCancel">취소</button><button type="button" id="cfOk" class="primary">확인</button></div>
+</dialog>
+
+<script>
+'use strict';
+/* ════════════════════════════════════════════════════════════════════
+   ① 설정 상수 — 이 앱의 모든 임계값·기본값은 여기에서만 정의한다
+   ════════════════════════════════════════════════════════════════════ */
+const C = Object.freeze({
+  // DFA α1
+  WINDOW_MS: 120000,          // α1 계산 창: 마지막 비트 기준 최근 120초
+  STEP_MS: 5000,              // α1 계산 간격
+  MIN_SPAN_MS: 115000,        // 유효 조건: 창 길이(첫~마지막 비트) 최소
+  MIN_VALID_RR: 150,          // 유효 조건: 창 안 유효 RR 최소 개수
+  DFA_N_MIN: 4,               // DFA 단기 스케일 최소
+  DFA_N_MAX: 16,              // DFA 단기 스케일 최대
+  IDLE_TIMEOUT_MS: 1000,      // requestIdleCallback 최대 지연
+  TREND_MS: 60000,            // 추세 계산 구간
+  TREND_MIN_POINTS: 6,        // 추세 계산 최소 유효 α1 개수
+  TREND_SLOPE_PER_MIN: 0.05,  // 추세 화살표 기준 기울기(/분)
+  // RR 아티팩트 필터
+  RR_MIN_MS: 250,             // 절대 범위 하한
+  RR_MAX_MS: 2000,            // 절대 범위 상한
+  REL_TOL: 0.25,              // 직전 유효 RR 중앙값 대비 허용 비율
+  MEDIAN_N: 5,                // 기준 중앙값에 쓰는 직전 유효 RR 개수
+  LOCKOUT_N: 8,               // 잠김 방지: 연속 아티팩트 개수
+  ART_WARN_PCT: 3,            // 아티팩트 % 노랑 기준
+  ART_INVALID_PCT: 5,         // 아티팩트 % 빨강·α1 무효 기준
+  // 신호 감시
+  NO_SIGNAL_MS: 3000,         // 새 RR(또는 심박 패킷)이 없으면 '신호 없음'
+  POWER_STALE_MS: 3000,       // 파워 신호 없음 판단
+  RR_UNSUPPORTED_MS: 15000,   // HR 패킷만 오고 RR이 없으면 RR 미지원
+  FAKE_RR_PACKETS: 20,        // 가공 RR 의심: 같은 값 RR 패킷 연속 개수
+  // 패킷 손실 감지
+  GAP_DRIFT_MS: 1500,         // 최근 drift 최솟값 − base 가 이 값 이상이면 손실
+  DRIFT_WINDOW_MS: 10000,     // '최근 10초 기록'
+  DRIFT_MIN_SPAN_MS: 3000,    // 기록이 이만큼 쌓여야 판단(긴 지연 후 몰려 온 패킷 오판 방지)
+  GAP_MEDIAN_N: 9,            // 누락 박동 수 추정에 쓰는 직전 유효 RR 개수
+  // BLE
+  RECONNECT_DELAYS_MS: Object.freeze([1000, 2000, 4000, 8000, 16000]),
+  CONNECT_TIMEOUT_MS: 15000,
+  BATTERY_POLL_MS: 300000,    // 배터리 notify 미지원 시 읽기 간격
+  OPTICAL_NAME_RE: /watch|verity|oh1|\barm|band/i, // 광학 센서로 보이는 이름(Garmin 오탐 방지로 arm은 단어 시작만)
+  // 파워·케이던스·샘플
+  POWER_DISPLAY_MS: 3000,     // 표시 파워 평균
+  POWER_JUDGE_MS: 30000,      // 판정 파워 평균
+  CADENCE_ZERO_MS: 3000,      // 크랭크 회전 없음이 이만큼 이어지면 0 rpm
+  CADENCE_MAX_RPM: 200,       // 이보다 큰 케이던스는 버림
+  SAMPLE_MS: 1000,            // 파워·심박 샘플 간격
+  // 일정 파워 구간·드리프트
+  SEG_TOL: 0.05,              // ERG가 아닐 때 구간 허용 범위(±5%)
+  SEG_BASE_MS: 300000,        // 구간 기준 = 시작 5분 평균
+  SEG_CHECK_MIN_MS: 30000,    // 구간 시작 후 이 시간이 지나야 이탈 검사
+  SEG_MIN_MS: 1200000,        // 드리프트 표시 최소 구간 길이(20분)
+  DRIFT_BASE_FROM_MS: 300000, // 기준 = 구간 5~10분
+  DRIFT_BASE_TO_MS: 600000,
+  DRIFT_RECENT_MS: 300000,    // 최근 = 마지막 5분
+  DRIFT_WARN_PCT: 5,          // 드리프트 노랑 기준
+  DRIFT_BAD_PCT: 10,          // 드리프트 빨강 기준
+  DALPHA_WARN: -0.10,         // Δα1 피로 신호 기준
+  // 강도 판정
+  ALPHA_BORDER: 0.05,         // α1 경계 근처 범위
+  ALPHA_LOW_SUSTAIN_MS: 120000, // 유효 α1 < VT1 지속 판단(2분)
+  ALPHA_VT2_SUSTAIN_MS: 60000,  // 램프 종료: 유효 α1 < VT2 지속(1분)
+  HR_HIGH_SUSTAIN_MS: 60000,    // 자동 하향: HR > HRVT1 + HR_BAND 지속(1분)
+  POWER_OK_FACTOR: 1.05,      // 존2 목표 × 1.05 이하면 초록
+  GAUGE_MIN: 0.2,             // 게이지 범위
+  GAUGE_MAX: 1.2,
+  // ERG(FTMS)
+  FTMS_TIMEOUT_MS: 3000,      // 제어점 응답 대기
+  ERG_WRITE_MIN_MS: 1000,     // 쓰기 최소 간격(1초에 1번 이하)
+  ERG_STEP_PCT: 0.05,         // [−5%] [+5%]
+  AUTO_LOWER_PCT: 0.05,       // 자동 하향 1회 폭
+  AUTO_LOWER_COOLDOWN_MS: 180000, // 자동 하향 후 재변경 금지 시간
+  AUTO_LOWER_MAX_PCT: 0.25,   // 자동 하향 누적 한도
+  AUTO_MSG_MS: 30000,         // "자동으로 목표를 낮춤" 표시 시간
+  // 램프 테스트
+  RAMP_STEP_MS: 10000,        // 자동 램프 목표 갱신 간격
+  RAMP_FIT_MIN: 0.40,         // 회귀에 쓰는 α1 범위
+  RAMP_FIT_MAX: 1.10,
+  RAMP_MIN_POINTS: 12,        // 회귀 최소 점 수
+  RAMP_MIN_R2: 0.5,           // 회귀 최소 R²
+  RAMP_MAX_ART_PCT: 3,        // 램프 점으로 쓰는 창 아티팩트 상한
+  RAMP_POWER_MIN_SAMPLES: 30, // 수동 램프 파워–시간 회귀 최소 샘플
+  // 차트
+  CHART_MS: 300000,           // 최근 5분
+  CHART_ALPHA_MIN: 0.2,
+  CHART_ALPHA_MAX: 1.5,
+  CHART_BREAK_MS: 2500,       // 샘플 간격이 이보다 길면 선을 끊음
+  // 저장
+  DOWNLOAD_GAP_MS: 400,       // 두 파일 다운로드 사이 간격
+  REVOKE_DELAY_MS: 3000,      // 다운로드 시작 후 revokeObjectURL 까지
+  // 데모 모드
+  DEMO_CYCLE_S: 720,          // 12분 시나리오
+  DEMO_GAP_FROM_S: 420,       // 7분째 심박 패킷 4초 미전송
+  DEMO_GAP_TO_S: 424,
+  DEMO_SEED: 20261206,
+  DEMO_HR_FROM: 110, DEMO_HR_RISE: 60,        // 평균 HR = 110 + 60·s/720
+  DEMO_PHI_FROM: 0.6, DEMO_PHI_DROP: 0.9,     // φ = 0.6 − 0.9·s/720
+  DEMO_RR_NOISE_MS: 10,                       // RR 잡음 10 ms × x
+  DEMO_ART_PROB: 0.005,                       // 누락·추가 박동 확률(각각)
+  DEMO_POWER_FROM: 100, DEMO_POWER_SLOPE_PER_MIN: 15, DEMO_POWER_SD: 5,
+  DEMO_CADENCE: 90, DEMO_SPEED_RAW: 3000, DEMO_CP_DELAY_MS: 30, DEMO_TICK_MS: 1000,
+  DEMO_POWER_RANGE: Object.freeze({ min: 0, max: 2000, inc: 1 }),
+  // 자체 테스트
+  TEST_SEED: 12345, TEST_DFA_N: 2000, TEST_AR1_PHI: 0.6, TEST_AR1_BURN: 200,
+  TEST_WHITE_RANGE: Object.freeze([0.48, 0.68]),
+  TEST_AR1_RANGE: Object.freeze([0.93, 1.13]),
+  // localStorage 키(원자료는 저장하지 않음)
+  LS_DEVICES: 'hrvdfa.devices', LS_PERSONAL: 'hrvdfa.personal', LS_SETTINGS: 'hrvdfa.settings',
+});
+
+/* BLE 서비스·특성 UUID(16비트 숫자) */
+const UUID = Object.freeze({
+  HR_SERVICE: 0x180D, HR_MEASUREMENT: 0x2A37,
+  BATTERY_SERVICE: 0x180F, BATTERY_LEVEL: 0x2A19,
+  CP_SERVICE: 0x1818, CP_MEASUREMENT: 0x2A63,
+  FTMS_SERVICE: 0x1826, INDOOR_BIKE_DATA: 0x2AD2, FTMS_CONTROL_POINT: 0x2AD9,
+  SUPPORTED_POWER_RANGE: 0x2AD8, MACHINE_STATUS: 0x2ADA,
+});
+
+/* FTMS 제어점 opcode·결과 코드·기기 상태 코드 */
+const FTMS = Object.freeze({
+  OP_REQUEST_CONTROL: 0x00, OP_START: 0x07, OP_SET_POWER: 0x05, OP_RESPONSE: 0x80,
+  OP_NAME: Object.freeze({ 0x00: '제어 요청', 0x07: '시작', 0x05: '목표 파워' }),
+  RESULT_OK: 0x01, RESULT_UNSUPPORTED: 0x02, RESULT_NO_CONTROL: 0x05,
+  RESULT_TEXT: Object.freeze({ 0x01: '성공', 0x02: '미지원', 0x03: '잘못된 값', 0x04: '실패', 0x05: '제어 권한 없음' }),
+  STATUS_TEXT: Object.freeze({ 0x01: '리셋', 0x02: '정지/일시정지', 0x03: '안전키 정지', 0x04: '시작/재개',
+    0x05: '목표 속도 변경', 0x06: '목표 경사 변경', 0x07: '목표 저항 변경', 0x08: '목표 파워 변경', 0xFF: '제어 권한 상실' }),
+});
+
+/* 사용자 설정 기본값([설정]에서 변경, localStorage 저장) */
+const DEFAULT_SETTINGS = Object.freeze({
+  HR_BAND: 3,                 // VT1 심박 경계 폭(bpm)
+  ZONE2_PCT: 0.90,            // 존2 목표 = PVT1_ss × 0.90
+  ALPHA_VT1: 0.75,            // α1 VT1 기준
+  ALPHA_VT2: 0.50,            // α1 VT2 기준
+  MRT_S: 40,                  // 평균 반응 시간(램프 파워 보정)
+  RAMP_START_W: 100,          // 자동 램프 시작 파워
+  RAMP_SLOPE_W_PER_MIN: 15,   // 자동 램프 기울기
+  MAX_ERG_W: 350,             // ERG 목표 상한
+  RECOVERY_W: 80,             // ERG 정지·램프 종료 후 목표
+  HR_MAX: null,               // 램프 종료 최대 심박(램프 시작 전에 입력)
+  AUTO_LOWER: false,          // 자동 하향(기본 꺼짐)
+  OPTICAL: false,             // 광학 센서 모드(α1 끔)
+});
+
+/* 설정 입력 허용 범위 [최소, 최대] */
+const SETTING_LIMITS = Object.freeze({
+  HR_BAND: [1, 15], ZONE2_PCT: [0.70, 1.00], ALPHA_VT1: [0.55, 1.00], ALPHA_VT2: [0.30, 0.70], MRT_S: [0, 120],
+  RAMP_START_W: [30, 400], RAMP_SLOPE_W_PER_MIN: [5, 60], MAX_ERG_W: [100, 2000], RECOVERY_W: [0, 300], HR_MAX: [100, 230],
+  HRVT1: [60, 220], HRVT2: [60, 230], PVT1_ss: [30, 700], PVT2: [30, 900],
+});
+
+/* 개인 기준(램프 결과 또는 직접 입력) */
+const EMPTY_PERSONAL = Object.freeze({ HRVT1: null, HRVT2: null, PVT1_ss: null, PVT2: null, date: null });
+
+const ZWIFT_NOTE = 'Zwift 등 다른 앱이 같은 기기에 BLE로 연결돼 있으면 안 될 수 있습니다.';
+const BLE_UNSUPPORTED_TEXT = '이 브라우저는 Web Bluetooth를 지원하지 않습니다(안드로이드/데스크톱 Chrome + HTTPS 필요). 데모 모드는 사용할 수 있습니다.';
+
+/* ════════════════════════════════════════════════════════════════════
+   ② 상태
+   ════════════════════════════════════════════════════════════════════ */
+/* 기기 슬롯 하나(심박계·파워미터·로라 각각 독립) */
+class Slot {
+  constructor(kind, label) {
+    this.kind = kind; this.label = label;
+    this.device = null;          // BluetoothDevice(데모에서는 가짜 객체)
+    this.status = '대기';         // 대기 / 연결 중 / 연결됨 / 끊김 / 재연결 n/5
+    this.battery = null; this.batteryNote = '';
+    this.reconnecting = false;   // 중복 재연결 방지
+    this.manual = false;         // 사용자가 끊은 경우 자동 재연결 안 함
+    this.batteryTimer = null;
+    this.fake = false;           // 데모 가짜 기기
+    this.chars = {};             // 구독한 특성
+    this.connectedAt = 0;
+    this.onDisc = () => onSlotDisconnected(this);
+    this.onBattery = (e) => { const v = e.target.value; if (v && v.byteLength) { this.battery = v.getUint8(0); } };
+  }
+  get connected() {
+    if (this.fake) return this.status === '연결됨';
+    return !!(this.device && this.device.gatt && this.device.gatt.connected && this.status === '연결됨');
+  }
+  get name() { return this.device ? (this.device.name || '이름 없음') : ''; }
+}
+
+const S = {
+  settings: { ...DEFAULT_SETTINGS },
+  personal: { ...EMPTY_PERSONAL },
+  slots: { hr: new Slot('hr', '심박계'), pm: new Slot('pm', '파워미터'), tr: new Slot('tr', '로라') },
+  // RR 타임라인(벽시계는 저장하지 않고 anchor + t 로 계산)
+  anchor: null, tCursor: 0, rr: [], gaps: [], driftBase: Infinity, driftRecent: [], filt: { acc: [], consec: 0 },
+  hr: null, hrWall: 0, contact: null, firstHrWall: 0, lastRRWall: 0, rrSeen: false, fakeConsec: 0,
+  devFirstHr: null, devRrSeen: false,   // 지금 심박계 기준(기기를 바꾸면 초기화): RR 미지원 감지용
+  // α1 결과와 지속 판정
+  alpha: [], streak: { lowStart: null, lowLast: null, vt2Start: null, vt2Last: null }, hrHighStart: null,
+  // 파워 원자료
+  pm: { power: null, wall: 0, prevRevs: null, prevTime: null, cadence: null, cadWall: 0, lastRevChangeWall: 0 },
+  tr: { power: null, wall: 0, cadence: null, cadWall: 0, cpsPower: null, cpsWall: 0, speed: null, range: null, statusText: '', lastResult: '' },
+  samples: [],                 // 1초 샘플 { wall, power, cadence, hr, target }
+  metrics: { p3: null, p30: null, src: null, cadence: null, drift: null },
+  seg: null,                   // 일정 파워 구간
+  session: { active: false, start: 0, end: 0, demo: false, counts: { total: 0, art: 0, missing: 0 } },
+  wake: { want: false, lock: null },
+  erg: { mode: 'off', target: null, desired: null, granted: false, busy: false, lastWrite: 0, pending: null,
+    zone2Base: null, zone2Start: 0, lastAuto: 0, autoMsg: '', autoMsgUntil: 0, limitReached: false, noticeShown: false, note: null },
+  ramp: { active: false, auto: false, start: 0, end: 0, endReason: '', lastStep: -1, demoEnd: 0, result: null },
+  demo: { active: false, start: 0, rng: null, gauss: null, x: 0, beatMs: 0, queue: [], timer: null, ergLog: [] },
+  lastFiles: [],
+  askedOptical: new Set(),
+  selfTest: null,
+};
+
+/* 공통 도우미 */
+const $ = (id) => document.getElementById(id);
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function mean(a) { let s = 0; for (const v of a) s += v; return a.length ? s / a.length : NaN; }
+function median(a) {
+  if (!a.length) return NaN;
+  const s = Float64Array.from(a).sort(); const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function linreg(xs, ys) {
+  const n = xs.length;
+  if (n < 2) return { slope: NaN, intercept: NaN, r2: NaN, n };
+  let sx = 0, sy = 0;
+  for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; }
+  const mx = sx / n, my = sy / n;
+  let sxx = 0, sxy = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+  if (sxx === 0) return { slope: NaN, intercept: NaN, r2: NaN, n };
+  const slope = sxy / sxx;
+  return { slope, intercept: my - slope * mx, r2: syy === 0 ? 0 : (sxy * sxy) / (sxx * syy), n };
+}
+function signedInt(v) { return v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '±0'; }
+function signedFix(v, d) { const s = Math.abs(v).toFixed(d); return v > 0 ? `+${s}` : v < 0 ? `−${s}` : `±${s}`; }
+function errText(e) { return (e && (e.message || e.name)) || String(e); }
+function hex2(n) { return n.toString(16).toUpperCase().padStart(2, '0'); }
+/* 첫 t > 기준 인덱스(RR 레코드) */
+function firstIdxT(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].t > t) hi = m; else lo = m + 1; } return lo; }
+/* 첫 wall ≥ 기준 인덱스(샘플·α1 결과) */
+function firstIdxWall(arr, w) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].wall >= w) hi = m; else lo = m + 1; } return lo; }
+function latestAlpha() { return S.alpha.length ? S.alpha[S.alpha.length - 1] : null; }
+function freshHr(now) { return S.hr != null && now - S.hrWall <= C.NO_SIGNAL_MS ? S.hr : null; }
+
+/* localStorage(실패해도 앱은 계속) */
+function lsGet(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+function lsSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { console.warn('localStorage 저장 실패', e); } }
+function numOrNull(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
+function loadSettings() {
+  const v = lsGet(C.LS_SETTINGS, {}) || {};
+  const s = { ...DEFAULT_SETTINGS };
+  for (const k of Object.keys(DEFAULT_SETTINGS)) {
+    if (!(k in v)) continue;
+    if (typeof DEFAULT_SETTINGS[k] === 'boolean') s[k] = !!v[k];
+    else if (k === 'HR_MAX') { const n = numOrNull(v[k]); s[k] = n != null && n >= SETTING_LIMITS.HR_MAX[0] && n <= SETTING_LIMITS.HR_MAX[1] ? n : null; }
+    else { const n = numOrNull(v[k]); const L = SETTING_LIMITS[k]; if (n != null && (!L || (n >= L[0] && n <= L[1]))) s[k] = n; }
+  }
+  if (s.ALPHA_VT2 >= s.ALPHA_VT1) { s.ALPHA_VT1 = DEFAULT_SETTINGS.ALPHA_VT1; s.ALPHA_VT2 = DEFAULT_SETTINGS.ALPHA_VT2; }
+  S.settings = s;
+}
+function saveSettings() { lsSet(C.LS_SETTINGS, S.settings); }
+function loadPersonal() {
+  const v = lsGet(C.LS_PERSONAL, {}) || {};
+  const p = { ...EMPTY_PERSONAL };
+  for (const k of ['HRVT1', 'HRVT2', 'PVT1_ss', 'PVT2']) { const n = numOrNull(v[k]); const L = SETTING_LIMITS[k]; p[k] = n != null && n >= L[0] && n <= L[1] ? n : null; }
+  p.date = typeof v.date === 'string' ? v.date : null;
+  S.personal = p;
+}
+function savePersonal() { lsSet(C.LS_PERSONAL, S.personal); }
+function loadDevicesLS() { return lsGet(C.LS_DEVICES, {}) || {}; }
+function saveDeviceLS(slot) {
+  if (slot.fake || !slot.device) return;
+  const d = loadDevicesLS(); d[slot.kind] = { id: slot.device.id || '', name: slot.device.name || '' }; lsSet(C.LS_DEVICES, d);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ③ BLE 공통(연결·재연결)
+   ════════════════════════════════════════════════════════════════════ */
+const REQUEST_OPTIONS = {
+  hr:    () => ({ filters: [{ services: [UUID.HR_SERVICE] }], optionalServices: [UUID.BATTERY_SERVICE] }),
+  hrAll: () => ({ acceptAllDevices: true, optionalServices: [UUID.HR_SERVICE, UUID.BATTERY_SERVICE] }),
+  pm:    () => ({ filters: [{ services: [UUID.CP_SERVICE] }], optionalServices: [UUID.BATTERY_SERVICE] }),
+  tr:    () => ({ filters: [{ services: [UUID.FTMS_SERVICE] }], optionalServices: [UUID.CP_SERVICE, UUID.BATTERY_SERVICE] }),
+};
+const SERVICE_NAME = { hr: '심박 0x180D', pm: '사이클링 파워 0x1818', tr: '피트니스 머신 0x1826' };
+
+function hasBle() { return !!(navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function'); }
+function withTimeout(p, ms, label) {
+  let timer;
+  const t = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`${label} 시간 초과(${ms / 1000}초)`)), ms); });
+  return Promise.race([p, t]).finally(() => clearTimeout(timer));
+}
+
+/* 버튼 클릭 핸들러 안에서 바로 requestDevice를 호출한다(사용자 제스처 필요 — 앞에 await 금지) */
+function connectNew(kind, optKey) {
+  if (S.demo.active) { setMsg('데모 중에는 실제 기기를 연결할 수 없습니다 — [데모 종료] 후 연결하세요.', 'warn'); return; }
+  if (!hasBle()) { setMsg(BLE_UNSUPPORTED_TEXT, 'bad'); return; }
+  const slot = S.slots[kind];
+  setMsg(`${slot.label} 선택 창을 여는 중…`);
+  let req;
+  try { req = navigator.bluetooth.requestDevice(REQUEST_OPTIONS[optKey || kind]()); }
+  catch (e) { handleRequestError(slot, e); return; }
+  req.then((device) => attachDevice(slot, device)).catch((e) => handleRequestError(slot, e));
+}
+
+function handleRequestError(slot, e) {
+  if (e && e.name === 'NotFoundError') {           // 기기 선택 취소: 조용히 대기 상태로
+    if (!slot.connected && !slot.reconnecting) slot.status = slot.device ? '끊김' : '대기';
+    setMsg('대기 중');
+    render();
+    return;
+  }
+  console.error(`[${slot.label}] 기기 선택 오류`, e);
+  setMsg(`${slot.label} 연결 실패: ${errText(e)} — 다시 시도하세요. ${ZWIFT_NOTE}`, 'bad');
+  render();
+}
+
+/* 선택된(또는 이전에 허용된) 기기를 슬롯에 붙이고 연결 */
+async function attachDevice(slot, device) {
+  if (slot.device && slot.device !== device) detachDevice(slot);
+  if (slot.kind === 'hr' && slot.device !== device) { S.devFirstHr = null; S.devRrSeen = false; S.fakeConsec = 0; }
+  slot.device = device; slot.manual = false;
+  device.addEventListener('gattserverdisconnected', slot.onDisc); // 같은 함수 참조라 중복 등록되지 않음
+  try {
+    await setupSlot(slot);
+    setMsg(`${slot.label} 연결됨: ${slot.name}`, 'ok');
+    if (slot.kind === 'hr') maybeAskOptical(slot);
+  } catch (e) {
+    handleSetupFailure(slot, e);
+  }
+  render();
+}
+
+function detachDevice(slot) {
+  const d = slot.device;
+  if (!d) return;
+  slot.manual = true;
+  try { d.removeEventListener('gattserverdisconnected', slot.onDisc); } catch (e) { /* 무시 */ }
+  try { if (d.gatt && d.gatt.connected) d.gatt.disconnect(); } catch (e) { /* 무시 */ }
+  clearInterval(slot.batteryTimer); slot.batteryTimer = null;
+  slot.device = null; slot.chars = {}; slot.status = '대기'; slot.battery = null; slot.batteryNote = '';
+}
+
+/* GATT 연결 → 특성 구독 → 배터리. 실패하면 예외 */
+async function setupSlot(slot) {
+  const device = slot.device;
+  slot.status = '연결 중'; render();
+  let server;
+  try { server = await withTimeout(device.gatt.connect(), C.CONNECT_TIMEOUT_MS, '연결'); }
+  catch (e) { try { device.gatt.disconnect(); } catch (e2) { /* 무시 */ } throw e; }
+  slot.chars = {};
+  try {
+    if (slot.kind === 'hr') await setupHr(slot, server);
+    else if (slot.kind === 'pm') await setupPm(slot, server);
+    else await setupTr(slot, server);
+  } catch (e) { try { device.gatt.disconnect(); } catch (e2) { /* 무시 */ } throw e; }
+  await setupBattery(slot, server);
+  slot.status = '연결됨'; slot.connectedAt = Date.now();
+  saveDeviceLS(slot);                            // 연결에 성공한 기기만 [이전 기기 연결] 대상으로 저장
+  if (slot.kind === 'tr') afterTrainerConnected();
+}
+
+async function setupHr(slot, server) {
+  const svc = await server.getPrimaryService(UUID.HR_SERVICE);
+  const ch = await svc.getCharacteristic(UUID.HR_MEASUREMENT);
+  ch.addEventListener('characteristicvaluechanged', onHrNotify);
+  await ch.startNotifications();
+  slot.chars.hrm = ch;
+}
+
+async function setupPm(slot, server) {
+  const svc = await server.getPrimaryService(UUID.CP_SERVICE);
+  const ch = await svc.getCharacteristic(UUID.CP_MEASUREMENT);
+  ch.addEventListener('characteristicvaluechanged', onPmNotify);
+  await ch.startNotifications();
+  slot.chars.cpm = ch;
+  S.pm.prevRevs = null; S.pm.prevTime = null;
+}
+
+async function setupTr(slot, server) {
+  const ftms = await server.getPrimaryService(UUID.FTMS_SERVICE);
+  try {
+    const ibd = await ftms.getCharacteristic(UUID.INDOOR_BIKE_DATA);
+    ibd.addEventListener('characteristicvaluechanged', onIbdNotify);
+    await ibd.startNotifications();
+    slot.chars.ibd = ibd;
+  } catch (e) { console.warn('로라: Indoor Bike Data 구독 실패', e); }
+  try {
+    const cp = await ftms.getCharacteristic(UUID.FTMS_CONTROL_POINT);
+    cp.addEventListener('characteristicvaluechanged', onCpNotify);
+    await cp.startNotifications();               // 지시(indication)도 startNotifications로 구독
+    slot.chars.cp = cp;
+  } catch (e) { console.warn('로라: 제어점(0x2AD9) 구독 실패', e); slot.chars.cp = null; }
+  try {
+    const rg = await ftms.getCharacteristic(UUID.SUPPORTED_POWER_RANGE);
+    S.tr.range = parsePowerRange(await rg.readValue());
+  } catch (e) { console.warn('로라: 파워 범위(0x2AD8) 읽기 실패', e); S.tr.range = null; }
+  try {
+    const ms = await ftms.getCharacteristic(UUID.MACHINE_STATUS);
+    ms.addEventListener('characteristicvaluechanged', onStatusNotify);
+    await ms.startNotifications();
+    slot.chars.status = ms;
+  } catch (e) { /* 선택 사항 */ }
+  try {                                          // 로라의 0x1818(Indoor Bike Data에 파워가 없을 때 사용)
+    const cps = await server.getPrimaryService(UUID.CP_SERVICE);
+    const m = await cps.getCharacteristic(UUID.CP_MEASUREMENT);
+    m.addEventListener('characteristicvaluechanged', onTrCpsNotify);
+    await m.startNotifications();
+    slot.chars.cps = m;
+  } catch (e) { /* 선택 사항 */ }
+  if (!slot.chars.ibd && !slot.chars.cps) throw new Error('로라에서 파워 데이터(0x2AD2/0x2A63)를 찾지 못했습니다');
+  if (!slot.chars.cp) setMsg('이 로라는 FTMS 제어(0x2AD9)를 지원하지 않습니다 — 파워만 표시합니다.', 'warn');
+}
+
+async function setupBattery(slot, server) {
+  clearInterval(slot.batteryTimer); slot.batteryTimer = null;
+  slot.battery = null; slot.batteryNote = '';
+  try {
+    const svc = await server.getPrimaryService(UUID.BATTERY_SERVICE);
+    const ch = await svc.getCharacteristic(UUID.BATTERY_LEVEL);
+    const v = await ch.readValue();
+    slot.battery = v.getUint8(0);
+    if (ch.properties && ch.properties.notify) {
+      ch.addEventListener('characteristicvaluechanged', slot.onBattery);
+      await ch.startNotifications();
+    } else {
+      slot.batteryTimer = setInterval(async () => {
+        try { const b = await ch.readValue(); slot.battery = b.getUint8(0); } catch (e) { /* 다음 주기에 재시도 */ }
+      }, C.BATTERY_POLL_MS);
+    }
+  } catch (e) {
+    slot.battery = null; slot.batteryNote = '배터리 정보 없음';
+  }
+}
+
+function handleSetupFailure(slot, e) {
+  console.error(`[${slot.label}] 연결 실패`, e);
+  slot.status = slot.device ? '끊김' : '대기';
+  const why = e && e.name === 'NotFoundError' ? `필요한 서비스(${SERVICE_NAME[slot.kind]})를 찾지 못했습니다` : errText(e);
+  setMsg(`${slot.label} 연결 실패: ${why} — [재연결]을 누르거나 다시 선택하세요. ${ZWIFT_NOTE}`, 'bad');
+}
+
+/* gattserverdisconnected: 연결돼 있던 슬롯만 자동 재연결 */
+function onSlotDisconnected(slot) {
+  if (slot.fake) return;
+  clearInterval(slot.batteryTimer); slot.batteryTimer = null;
+  if (slot.manual) { slot.status = '대기'; render(); return; }
+  if (slot.status !== '연결됨') return;          // 연결 시도 중의 끊김은 그 시도에서 처리
+  slot.status = '끊김';
+  if (slot.kind === 'tr') S.erg.granted = false;
+  setMsg(`${slot.label} 연결 끊김 — 자동 재연결 시도`, 'warn');
+  render();
+  reconnectLoop(slot);
+}
+
+/* 1·2·4·8·16초 간격 최대 5회 */
+async function reconnectLoop(slot) {
+  if (slot.reconnecting) return;
+  slot.reconnecting = true;
+  try {
+    const delays = C.RECONNECT_DELAYS_MS;
+    for (let i = 0; i < delays.length; i++) {
+      if (slot.manual || !slot.device) return;
+      slot.status = `재연결 ${i + 1}/${delays.length}`; render();
+      await sleep(delays[i]);
+      if (slot.manual || !slot.device) return;
+      try {
+        await setupSlot(slot);
+        setMsg(`${slot.label} 재연결됨(알림 재구독)`, 'ok');
+        return;
+      } catch (e) {
+        console.error(`[${slot.label}] 재연결 ${i + 1}회 실패`, e);
+        slot.status = `재연결 ${i + 1}/${delays.length}`;
+      }
+    }
+    slot.status = '끊김';
+    setMsg(`${slot.label} 자동 재연결 실패 — [재연결]을 누르세요. ${ZWIFT_NOTE}`, 'bad');
+  } finally {
+    slot.reconnecting = false;
+    render();
+  }
+}
+
+/* [재연결]: 끊긴 슬롯마다 즉시 한 번 시도 */
+function reconnectAll() {
+  const targets = Object.values(S.slots).filter((s) => s.device && !s.fake && !s.connected);
+  if (!targets.length) { setMsg('재연결할 기기가 없습니다 — 각 [연결] 버튼으로 기기를 선택하세요.', 'warn'); return; }
+  for (const slot of targets) reconnectOnce(slot);
+}
+async function reconnectOnce(slot) {
+  if (slot.reconnecting) { setMsg(`${slot.label} 자동 재연결이 진행 중입니다.`); return; }
+  slot.reconnecting = true; slot.manual = false;
+  setMsg(`${slot.label} 재연결 시도 중…`);
+  try { await setupSlot(slot); setMsg(`${slot.label} 재연결됨`, 'ok'); }
+  catch (e) { handleSetupFailure(slot, e); }
+  finally { slot.reconnecting = false; render(); }
+}
+
+/* [이전 기기 연결]: getDevices로 이전에 허용한 기기에 gatt.connect() */
+async function connectPrevious() {
+  if (S.demo.active) { setMsg('데모 중에는 실제 기기를 연결할 수 없습니다 — [데모 종료] 후 연결하세요.', 'warn'); return; }
+  if (!hasBle()) { setMsg(BLE_UNSUPPORTED_TEXT, 'bad'); return; }
+  if (typeof navigator.bluetooth.getDevices !== 'function') {
+    setMsg('이 브라우저는 이전 기기 목록(getDevices)을 지원하지 않습니다 — [심박계 연결] 등으로 기기를 선택하세요.', 'warn'); return;
+  }
+  setMsg('이전 기기 목록 확인 중…');
+  let devices;
+  try { devices = await navigator.bluetooth.getDevices(); }
+  catch (e) { console.error(e); setMsg('이전 기기 목록을 읽지 못했습니다 — [심박계 연결] 등으로 기기를 선택하세요.', 'warn'); return; }
+  if (!devices || !devices.length) { setMsg('허용된 이전 기기가 없습니다 — [심박계 연결] 등으로 기기를 선택하세요.', 'warn'); return; }
+  const saved = loadDevicesLS();
+  let tried = 0;
+  for (const kind of ['hr', 'pm', 'tr']) {
+    const slot = S.slots[kind], info = saved[kind];
+    if (!info || slot.connected || slot.reconnecting) continue;
+    const dev = devices.find((d) => info.id && d.id === info.id) || devices.find((d) => info.name && d.name === info.name);
+    if (!dev) continue;
+    tried++;
+    attachDevice(slot, dev);
+  }
+  if (!tried) setMsg('저장된 기기와 일치하는 이전 기기가 없습니다 — [심박계 연결] 등으로 기기를 선택하세요.', 'warn');
+  else setMsg(`이전 기기 ${tried}개 연결 시도 중… 실패하면 각 [연결] 버튼으로 다시 선택하세요.`);
+}
+
+/* 광학 센서로 보이는 이름이면 토글을 켤지 물어봄(기기마다 한 번) */
+async function maybeAskOptical(slot) {
+  const name = slot.name, id = (slot.device && slot.device.id) || name;
+  if (S.settings.OPTICAL || !C.OPTICAL_NAME_RE.test(name) || S.askedOptical.has(id)) return;
+  S.askedOptical.add(id);
+  const yes = await confirmModal('광학 센서로 보입니다',
+    `기기 이름 "${name}"은(는) 손목·팔 광학 센서로 보입니다. 광학 센서 모드를 켤까요? 켜면 α1을 계산하지 않고 심박만 사용합니다(광학 센서는 박동 간격 정확도가 검증되지 않음).`,
+    '광학 모드 켜기', '아니오(가슴 스트랩)');
+  if (yes) { S.settings.OPTICAL = true; saveSettings(); setMsg('광학 센서 모드 켜짐 — α1 끔, 심박만 사용', 'warn'); }
+  render();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ④ 파서(심박·파워·로라) — 순수 함수, ⑮에서 검증
+   ════════════════════════════════════════════════════════════════════ */
+/* Heart Rate Measurement(0x2A37) → { hr, contact, rr[] } | null */
+function parseHRM(dv) {
+  try {
+    const len = dv.byteLength;
+    if (len < 2) { console.warn('HRM: 길이 부족', len); return null; }
+    const flags = dv.getUint8(0);
+    let hr, off;
+    if (flags & 0x01) { if (len < 3) { console.warn('HRM: 길이 부족', len); return null; } hr = dv.getUint16(1, true); off = 3; }
+    else { hr = dv.getUint8(1); off = 2; }
+    const contact = (flags & 0x04) ? ((flags & 0x02) ? 'ok' : 'bad') : 'unsupported';
+    if (flags & 0x08) off += 2;                    // Energy Expended
+    if (off > len) { console.warn('HRM: 오프셋이 길이를 넘음', off, len); return null; }
+    const rr = [];
+    if (flags & 0x10) {
+      if ((len - off) % 2) { console.warn('HRM: RR 부분 홀수 바이트', len - off); return null; }
+      for (let i = off; i + 1 < len; i += 2) rr.push(dv.getUint16(i, true) / 1024 * 1000);
+    }
+    return { hr, contact, rr };
+  } catch (e) { console.warn('HRM 파싱 오류', e); return null; }
+}
+
+/* Cycling Power Measurement(0x2A63) → { power, crankRevs, crankTime } | null */
+function parseCPM(dv) {
+  try {
+    const len = dv.byteLength;
+    if (len < 4) { console.warn('CPM: 길이 부족', len); return null; }
+    const flags = dv.getUint16(0, true);
+    const power = dv.getInt16(2, true);
+    let off = 4;
+    if (flags & 0x0001) off += 1;                  // 페달 파워 밸런스
+    if (flags & 0x0004) off += 2;                  // 누적 토크
+    if (flags & 0x0010) off += 6;                  // 휠 회전 데이터(uint32 + uint16)
+    let crankRevs = null, crankTime = null;
+    if (flags & 0x0020) {                          // 크랭크 회전 데이터
+      if (off + 4 > len) { console.warn('CPM: 크랭크 데이터 길이 부족', len); return null; }
+      crankRevs = dv.getUint16(off, true); crankTime = dv.getUint16(off + 2, true);
+    } else if (off > len) { console.warn('CPM: 길이 부족', len); return null; }
+    return { power, crankRevs, crankTime };
+  } catch (e) { console.warn('CPM 파싱 오류', e); return null; }
+}
+
+/* 케이던스(rpm): 65536 롤오버 처리, 회전 없음/시간 0은 null, 200 rpm 초과는 버림(null) */
+function cadenceFrom(r0, t0, r1, t1) {
+  const dRev = (r1 - r0 + 65536) % 65536;
+  const dT = (t1 - t0 + 65536) % 65536;
+  if (dRev === 0 || dT === 0) return null;
+  const rpm = dRev / (dT / 1024) * 60;
+  return rpm > C.CADENCE_MAX_RPM ? null : rpm;
+}
+
+/* Indoor Bike Data(0x2AD2) → { power, cadence, speed } | null */
+function parseIBD(dv) {
+  try {
+    const len = dv.byteLength;
+    if (len < 2) { console.warn('IBD: 길이 부족', len); return null; }
+    const flags = dv.getUint16(0, true);
+    let off = 2;
+    const need = (n) => { if (off + n > len) throw new RangeError(`IBD 길이 부족(필요 ${off + n}, 실제 ${len})`); };
+    let speed = null, cadence = null, power = null;
+    if (!(flags & 0x0001)) { need(2); speed = dv.getUint16(off, true) / 100; off += 2; } // 순간 속도(0.01 km/h)
+    if (flags & 0x0002) { need(2); off += 2; }       // 평균 속도
+    if (flags & 0x0004) { need(2); cadence = dv.getUint16(off, true) / 2; off += 2; } // 케이던스(0.5 rpm)
+    if (flags & 0x0008) { need(2); off += 2; }       // 평균 케이던스
+    if (flags & 0x0010) { need(3); off += 3; }       // 총거리 uint24
+    if (flags & 0x0020) { need(2); off += 2; }       // 저항 sint16
+    if (flags & 0x0040) { need(2); power = dv.getInt16(off, true); off += 2; } // 순간 파워
+    if (flags & 0x0080) { need(2); off += 2; }       // 평균 파워
+    if (flags & 0x0100) { need(5); off += 5; }       // 에너지(uint16 + uint16 + uint8)
+    if (flags & 0x0200) { need(1); off += 1; }       // 심박
+    if (flags & 0x0400) { need(1); off += 1; }       // MET
+    if (flags & 0x0800) { need(2); off += 2; }       // 경과 시간
+    if (flags & 0x1000) { need(2); off += 2; }       // 남은 시간
+    return { power, cadence, speed };
+  } catch (e) { console.warn('IBD 파싱 오류', e.message || e); return null; }
+}
+
+/* FTMS 제어점 명령 바이트 */
+function cmdRequestControl() { return [FTMS.OP_REQUEST_CONTROL]; }
+function cmdStart() { return [FTMS.OP_START]; }
+function cmdSetPower(w) { const v = Math.round(w) & 0xFFFF; return [FTMS.OP_SET_POWER, v & 0xFF, (v >> 8) & 0xFF]; }
+/* 제어점 응답(지시) [0x80, 요청 opcode, 결과] */
+function parseCpResponse(dv) {
+  if (!dv || dv.byteLength < 3 || dv.getUint8(0) !== FTMS.OP_RESPONSE) return null;
+  return { op: dv.getUint8(1), result: dv.getUint8(2) };
+}
+/* Supported Power Range(0x2AD8): int16 min, int16 max, uint16 증분 */
+function parsePowerRange(dv) {
+  if (!dv || dv.byteLength < 6) return null;
+  return { min: dv.getInt16(0, true), max: dv.getInt16(2, true), inc: dv.getUint16(4, true) || 1 };
+}
+/* Machine Status(0x2ADA) */
+function parseMachineStatus(dv) {
+  if (!dv || dv.byteLength < 1) return null;
+  const op = dv.getUint8(0);
+  let text = FTMS.STATUS_TEXT[op] || `상태 코드 0x${hex2(op)}`;
+  if (op === 0x08 && dv.byteLength >= 3) text += ` ${dv.getInt16(1, true)} W`;
+  return { op, text };
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑤ RR 타임라인·필터
+   ════════════════════════════════════════════════════════════════════ */
+/* 알림 핸들러(같은 함수 참조라 재구독 때 중복 등록되지 않음) */
+function onHrNotify(e) { handleHrData(e.target.value, Date.now()); }
+function onPmNotify(e) { handlePmData(e.target.value, Date.now()); }
+function onIbdNotify(e) { handleIbdData(e.target.value, Date.now()); }
+function onTrCpsNotify(e) {
+  const p = parseCPM(e.target.value);
+  if (p) { S.tr.cpsPower = p.power; S.tr.cpsWall = Date.now(); }
+}
+function onCpNotify(e) { handleCpData(e.target.value); }
+function onStatusNotify(e) {
+  const st = parseMachineStatus(e.target.value);
+  if (!st) return;
+  S.tr.statusText = st.text;
+  if (st.op === 0xFF || st.op === 0x01) {        // 제어 권한 상실·리셋: 다음 명령 전에 다시 제어 요청
+    S.erg.granted = false;
+    setMsg(`로라 상태: ${st.text} — ERG를 다시 쓰려면 [존2 ERG]를 누르세요. ${ZWIFT_NOTE}`, 'warn');
+  }
+  render();
+}
+
+/* 심박 패킷: 비트 시각은 도착 시각이 아니라 RR 누적으로 만든다 */
+function handleHrData(dv, now) {
+  const p = parseHRM(dv);
+  if (!p) return;                                  // 파싱 실패: 버리고 수신 계속
+  S.hr = p.hr; S.hrWall = now; S.contact = p.contact;
+  if (S.anchor == null) { S.anchor = now; S.firstHrWall = now; }
+  if (S.devFirstHr == null) S.devFirstHr = now;
+  if (!p.rr.length) return;
+  S.devRrSeen = true;
+  // 가공 RR 의심: RR 2개 이상 든 패킷의 값이 모두 같으면 카운트
+  if (p.rr.length >= 2) S.fakeConsec = p.rr.every((v) => v === p.rr[0]) ? S.fakeConsec + 1 : 0;
+  // 첫 RR 패킷: 마지막 박동이 지금 끝났다고 보고 타임라인 시작점을 맞춘다
+  if (!S.rrSeen) { S.rrSeen = true; S.tCursor = (now - S.anchor) - p.rr.reduce((a, b) => a + b, 0); }
+  const firstIdx = S.rr.length;
+  for (const v of p.rr) {
+    const art = classifyRR(v);
+    S.tCursor += v;                                // 아티팩트 RR도 시간은 흘렀으므로 누적
+    S.rr.push({ t: S.tCursor, rr: v, hr: p.hr, art });
+    if (S.session.active) { S.session.counts.total++; if (art) S.session.counts.art++; }
+  }
+  S.lastRRWall = now;
+  checkDrift(now, firstIdx);
+}
+
+/* 아티팩트 판정: true = 아티팩트 */
+function classifyRR(rr) {
+  const f = S.filt;
+  const inRange = rr >= C.RR_MIN_MS && rr <= C.RR_MAX_MS;
+  let art = !inRange;
+  if (!art && f.acc.length) {
+    const ref = median(f.acc);                     // 직전 유효 RR(최대 5개) 중앙값
+    art = Math.abs(rr - ref) / ref > C.REL_TOL;
+  }
+  if (art) {
+    f.consec++;
+    if (f.consec >= C.LOCKOUT_N) {                 // 잠김 방지: 기준을 비우고 이 RR부터 유효로(절대 범위 안일 때만)
+      f.acc = []; f.consec = 0;
+      if (inRange) { f.acc.push(rr); return false; }
+    }
+    return true;
+  }
+  f.consec = 0;
+  f.acc.push(rr);
+  if (f.acc.length > C.MEDIAN_N) f.acc.shift();
+  return false;
+}
+
+/* 패킷 손실 감지: drift = (벽시계 − anchor) − t. 최근 10초 최솟값이 base보다 1.5초 이상 크면 손실 */
+function checkDrift(now, firstIdx) {
+  const drift = (now - S.anchor) - S.tCursor;
+  const rec = S.driftRecent;
+  rec.push({ wall: now, drift, idx: firstIdx });
+  if (drift < S.driftBase) S.driftBase = drift;
+  while (rec.length && rec[0].wall < now - C.DRIFT_WINDOW_MS) rec.shift();
+  if (!rec.length || now - rec[0].wall < C.DRIFT_MIN_SPAN_MS) return;
+  let minD = Infinity;
+  for (const r of rec) if (r.drift < minD) minD = r.drift;
+  const d = minD - S.driftBase;
+  if (d < C.GAP_DRIFT_MS) return;                  // 지연돼 몰려 온 패킷은 최솟값이 곧 base로 돌아옴
+  const first = rec.find((r) => r.drift > S.driftBase + C.GAP_DRIFT_MS) || rec[0];
+  applyGap(first.idx, d, now);
+}
+
+function applyGap(idx, d, now) {
+  const prev = [];
+  for (let i = idx - 1; i >= 0 && prev.length < C.GAP_MEDIAN_N; i--) if (!S.rr[i].art) prev.push(S.rr[i].rr);
+  const ref = prev.length ? median(prev) : (S.hr ? 60000 / S.hr : 1000);
+  const missing = Math.max(1, Math.round(d / ref));
+  const tStart = idx > 0 ? S.rr[idx - 1].t : (S.rr[idx] ? S.rr[idx].t - S.rr[idx].rr : S.tCursor);
+  for (let i = idx; i < S.rr.length; i++) S.rr[i].t += d;   // 손실 이후 레코드를 벽시계와 다시 맞춤
+  S.tCursor += d;
+  const tEnd = S.rr[idx] ? S.rr[idx].t - S.rr[idx].rr : tStart + d;
+  S.gaps.push({ tStart, tEnd, missing, wall: now });
+  if (S.session.active) S.session.counts.missing += missing;
+  S.driftRecent = [];
+  S.filt.acc = []; S.filt.consec = 0;
+  setMsg(`심박 신호 누락 감지: 약 ${(d / 1000).toFixed(1)}초(누락 박동 ${missing}개) — 아티팩트 %에 반영`, 'warn');
+}
+
+/* 파워미터 패킷 */
+function handlePmData(dv, now) {
+  const p = parseCPM(dv);
+  if (!p) return;
+  const pm = S.pm;
+  pm.power = p.power; pm.wall = now;
+  if (p.crankRevs == null) return;
+  if (pm.prevRevs == null) {
+    pm.prevRevs = p.crankRevs; pm.prevTime = p.crankTime; pm.lastRevChangeWall = now; return;
+  }
+  if (p.crankRevs !== pm.prevRevs) {
+    const cad = cadenceFrom(pm.prevRevs, pm.prevTime, p.crankRevs, p.crankTime);
+    if (cad != null) { pm.cadence = cad; pm.cadWall = now; }
+    pm.prevRevs = p.crankRevs; pm.prevTime = p.crankTime; pm.lastRevChangeWall = now;
+  } else if (now - pm.lastRevChangeWall > C.CADENCE_ZERO_MS) {
+    pm.cadence = 0; pm.cadWall = now;              // 회전 없음 3초 이상 → 0 rpm
+  }
+}
+
+/* 로라 Indoor Bike Data 패킷 */
+function handleIbdData(dv, now) {
+  const p = parseIBD(dv);
+  if (!p) return;
+  if (p.power != null) { S.tr.power = p.power; S.tr.wall = now; }
+  if (p.cadence != null) { S.tr.cadence = p.cadence; S.tr.cadWall = now; }
+  if (p.speed != null) S.tr.speed = p.speed;
+}
+
+/* 데이터 초기화(데모 시작·종료, 데모 램프 재시작) — 데모와 실제 기록을 섞지 않음 */
+function resetData() {
+  Object.assign(S, { anchor: null, tCursor: 0, rr: [], gaps: [], driftBase: Infinity, driftRecent: [],
+    hr: null, hrWall: 0, contact: null, firstHrWall: 0, lastRRWall: 0, rrSeen: false, fakeConsec: 0,
+    devFirstHr: null, devRrSeen: false, alpha: [], samples: [], seg: null, hrHighStart: null });
+  S.filt = { acc: [], consec: 0 };
+  S.streak = { lowStart: null, lowLast: null, vt2Start: null, vt2Last: null };
+  S.pm = { power: null, wall: 0, prevRevs: null, prevTime: null, cadence: null, cadWall: 0, lastRevChangeWall: 0 };
+  Object.assign(S.tr, { power: null, wall: 0, cadence: null, cadWall: 0, cpsPower: null, cpsWall: 0, speed: null });
+  S.metrics = { p3: null, p30: null, src: null, cadence: null, drift: null };
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑥ DFA α1 — 표준 DFA(Peng 1995 / Kubios 방식)
+   ════════════════════════════════════════════════════════════════════ */
+function dfaAlpha1(x) {
+  const N = x.length;
+  if (N < C.DFA_N_MAX * 2) return NaN;
+  let m = 0;
+  for (let i = 0; i < N; i++) m += x[i];
+  m /= N;
+  const y = new Float64Array(N);                   // 1) 평균을 뺀 누적합
+  let acc = 0;
+  for (let i = 0; i < N; i++) { acc += x[i] - m; y[i] = acc; }
+  const lx = [], ly = [];
+  for (let n = C.DFA_N_MIN; n <= C.DFA_N_MAX; n++) {
+    const nb = Math.floor(N / n);                  // 2) 겹치지 않는 n개 구간(나머지 버림)
+    if (nb < 1) continue;
+    const tc = (n - 1) / 2, stt = n * (n * n - 1) / 12;   // 구간 내 인덱스 중심·제곱합
+    let sse = 0;
+    for (let b = 0; b < nb; b++) {
+      const o = b * n;
+      let sy = 0, sty = 0;
+      for (let j = 0; j < n; j++) { const v = y[o + j]; sy += v; sty += (j - tc) * v; }
+      const ym = sy / n, slope = sty / stt;        // 1차 최소제곱 직선
+      for (let j = 0; j < n; j++) { const r = y[o + j] - ym - slope * (j - tc); sse += r * r; }
+    }
+    const F = Math.sqrt(sse / (nb * n));           // 3) 모든 구간 잔차 제곱의 평균의 제곱근
+    if (F > 0) { lx.push(Math.log(n)); ly.push(Math.log(F)); }
+  }
+  if (lx.length < 3) return NaN;
+  return linreg(lx, ly).slope;                     // 4) ln F(n) 대 ln n 기울기
+}
+
+/* α1을 끄는 상태(광학 센서·RR 미지원·가공 RR 의심) */
+function rrUnsupported(now) { return S.devFirstHr != null && !S.devRrSeen && now - S.devFirstHr > C.RR_UNSUPPORTED_MS; }
+function alphaOff(now) {
+  if (S.settings.OPTICAL) return { code: 'optical', short: '광학 센서', text: '광학 센서는 박동 간격 정확도가 검증되지 않아 α1 끔' };
+  if (rrUnsupported(now)) return { code: 'norr', short: 'RR 미지원', text: '이 심박계는 RR을 보내지 않아 α1 계산 불가 — 심박만 표시' };
+  if (S.fakeConsec >= C.FAKE_RR_PACKETS) return { code: 'fake', short: '가공 RR 의심', text: 'RR이 실제 측정값이 아닐 수 있음 — α1 신뢰 불가' };
+  return null;
+}
+
+/* 5초마다: 무거우면 requestIdleCallback으로 미루고, 미지원이면 바로 실행 */
+function scheduleAlpha() {
+  if (S.anchor == null) return;
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => alphaTick(), { timeout: C.IDLE_TIMEOUT_MS });
+  else alphaTick();
+}
+function alphaTick() {
+  if (S.anchor == null) return;
+  const now = Date.now();
+  const res = computeAlphaResult(now);
+  S.alpha.push(res);
+  updateStreaks(res);
+  render(now);
+}
+
+function meanPowerWall(w0, w1) {
+  const A = S.samples;
+  let s = 0, n = 0;
+  for (let i = firstIdxWall(A, w0); i < A.length && A[i].wall <= w1; i++) if (A[i].power != null) { s += A[i].power; n++; }
+  return n ? s / n : null;
+}
+
+/* 결과 { wall, tEnd, alpha1, hrMean, pMean, artifactPct, valid, reason, nValid, span } */
+function computeAlphaResult(now) {
+  const res = { wall: now, tEnd: null, alpha1: null, hrMean: null, pMean: null, artifactPct: null, valid: false, reason: '', nValid: 0, span: 0 };
+  const rr = S.rr;
+  let vals = [];
+  if (rr.length) {
+    const tEnd = rr[rr.length - 1].t;
+    const i0 = firstIdxT(rr, tEnd - C.WINDOW_MS);  // 마지막 비트 기준 최근 120초
+    let nArt = 0;
+    for (let i = i0; i < rr.length; i++) { if (rr[i].art) nArt++; else vals.push(rr[i].rr); }
+    let missing = 0;
+    for (const g of S.gaps) if (g.tStart > tEnd - C.WINDOW_MS && g.tStart <= tEnd) missing += g.missing;
+    const total = rr.length - i0;
+    res.tEnd = tEnd; res.nValid = vals.length; res.span = tEnd - rr[i0].t;
+    res.artifactPct = (nArt + missing) / (total + missing) * 100;
+    if (vals.length) res.hrMean = 60000 / mean(vals);
+    res.pMean = meanPowerWall(S.anchor + rr[i0].t, S.anchor + tEnd);
+  }
+  const off = alphaOff(now);
+  if (off) { res.reason = off.text; return res; }
+  if (!rr.length) { res.reason = `데이터 수집 중 — 유효 RR 0/${C.MIN_VALID_RR}, 창 0/${C.WINDOW_MS / 1000}초`; return res; }
+  if (now - S.lastRRWall > C.NO_SIGNAL_MS) { res.reason = '신호 없음 — 새 RR이 들어오지 않음'; return res; }
+  if (res.span < C.MIN_SPAN_MS || res.nValid < C.MIN_VALID_RR) {
+    res.reason = `데이터 수집 중 — 유효 RR ${Math.min(res.nValid, C.MIN_VALID_RR)}/${C.MIN_VALID_RR}, 창 ${Math.min(Math.floor(res.span / 1000), C.WINDOW_MS / 1000)}/${C.WINDOW_MS / 1000}초`;
+    return res;
+  }
+  if (res.artifactPct > C.ART_INVALID_PCT) { res.reason = `아티팩트 과다(${res.artifactPct.toFixed(1)}%) — 전극을 적시고 스트랩을 조여 주세요`; return res; }
+  const a = dfaAlpha1(vals);
+  if (!isFinite(a)) { res.reason = '계산 실패'; return res; }
+  res.alpha1 = a; res.valid = true;
+  return res;
+}
+
+/* 지속 판정: 무효 결과는 건너뛰고(초기화하지 않음), 유효 α1이 기준 이상이면 초기화 */
+function updateStreaks(res) {
+  if (!res.valid) return;
+  const st = S.streak, a = res.alpha1, s = S.settings;
+  if (a < s.ALPHA_VT1) { if (st.lowStart == null) st.lowStart = res.wall; st.lowLast = res.wall; }
+  else { st.lowStart = null; st.lowLast = null; }
+  if (a < s.ALPHA_VT2) { if (st.vt2Start == null) st.vt2Start = res.wall; st.vt2Last = res.wall; }
+  else { st.vt2Start = null; st.vt2Last = null; }
+}
+function lowSustained() {
+  const st = S.streak, last = latestAlpha();
+  return !!(last && last.valid && last.alpha1 < S.settings.ALPHA_VT1 && st.lowStart != null && st.lowLast - st.lowStart >= C.ALPHA_LOW_SUSTAIN_MS);
+}
+function vt2Sustained(since) {
+  const st = S.streak, last = latestAlpha();
+  return !!(last && last.valid && last.alpha1 < S.settings.ALPHA_VT2 && st.vt2Start != null && st.vt2Start >= since && st.vt2Last - st.vt2Start >= C.ALPHA_VT2_SUSTAIN_MS);
+}
+
+/* 추세: 최근 60초 유효 α1의 선형회귀 기울기(/분) */
+function alphaTrend(now) {
+  const xs = [], ys = [];
+  for (let i = S.alpha.length - 1; i >= 0 && S.alpha[i].wall >= now - C.TREND_MS; i--) {
+    const a = S.alpha[i];
+    if (a.valid) { xs.push((a.wall - now) / 60000); ys.push(a.alpha1); }
+  }
+  if (xs.length < C.TREND_MIN_POINTS) return { arrow: '', text: '추세 계산 중' };
+  const sl = linreg(xs, ys).slope;
+  if (!isFinite(sl)) return { arrow: '', text: '' };
+  const arrow = sl <= -C.TREND_SLOPE_PER_MIN ? '↓' : sl >= C.TREND_SLOPE_PER_MIN ? '↑' : '→';
+  return { arrow, text: `추세 ${signedFix(sl, 2)}/분` };
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑦ 파워·드리프트 지표
+   ════════════════════════════════════════════════════════════════════ */
+/* 파워 출처: 파워미터 > 로라(Indoor Bike Data, 없으면 로라의 0x1818). 선택된 하나만 사용 */
+function powerSource(now) {
+  const fresh = (w) => !!w && now - w <= C.POWER_STALE_MS;
+  const pmS = S.slots.pm, trS = S.slots.tr;
+  const trCad = trS.connected && fresh(S.tr.cadWall) ? S.tr.cadence : null;
+  if (pmS.connected) {
+    return { key: 'pm', label: '파워미터', power: fresh(S.pm.wall) ? S.pm.power : null,
+      cadence: fresh(S.pm.cadWall) ? S.pm.cadence : trCad };
+  }
+  if (trS.connected) {
+    if (fresh(S.tr.wall)) return { key: 'tr', label: '로라', power: S.tr.power, cadence: trCad };
+    if (fresh(S.tr.cpsWall)) return { key: 'trcps', label: '로라(0x1818)', power: S.tr.cpsPower, cadence: trCad };
+    return { key: 'tr', label: '로라', power: null, cadence: trCad };
+  }
+  return null;
+}
+
+/* 표시 파워 3초 평균, 판정 파워 30초 평균 */
+function updateMetrics(now) {
+  const A = S.samples;
+  let s3 = 0, n3 = 0, s30 = 0, n30 = 0;
+  for (let i = A.length - 1; i >= 0 && A[i].wall > now - C.POWER_JUDGE_MS; i--) {
+    const p = A[i].power;
+    if (p == null) continue;
+    s30 += p; n30++;
+    if (A[i].wall > now - C.POWER_DISPLAY_MS) { s3 += p; n3++; }
+  }
+  S.metrics.p3 = n3 ? s3 / n3 : null;
+  S.metrics.p30 = n30 ? s30 / n30 : null;
+}
+
+/* 일정 파워 구간: ERG 목표 고정, 아니면 30초 파워가 구간 시작 5분 평균 ±5% 안 */
+function updateSegment(now) {
+  if (S.ramp.active) { S.seg = null; return; }
+  const e = S.erg;
+  if (['zone2', 'manual', 'recovery'].includes(e.mode) && e.target != null) {
+    if (!S.seg || S.seg.mode !== 'erg' || S.seg.target !== e.target) S.seg = { start: now, mode: 'erg', target: e.target };
+    return;
+  }
+  const p30 = S.metrics.p30;
+  if (p30 == null) return;                         // 파워가 없으면 구간을 유지(끊지 않음)
+  if (!S.seg || S.seg.mode !== 'free') { S.seg = { start: now, mode: 'free', sum: 0, n: 0, base: null }; return; }
+  const seg = S.seg, el = now - seg.start;
+  const last = S.samples[S.samples.length - 1];
+  if (el <= C.SEG_BASE_MS) { if (last && last.power != null) { seg.sum += last.power; seg.n++; } }
+  else if (seg.base == null && seg.n) seg.base = seg.sum / seg.n;
+  const ref = seg.base != null ? seg.base : (seg.n ? seg.sum / seg.n : null);
+  if (el >= C.SEG_CHECK_MIN_MS && ref && Math.abs(p30 - ref) / ref > C.SEG_TOL) {
+    S.seg = { start: now, mode: 'free', sum: 0, n: 0, base: null };
+  }
+}
+
+/* EF = 평균 파워 / 평균 HR (1초 샘플 중 둘 다 있는 것) */
+function efWindow(w0, w1) {
+  const A = S.samples;
+  let sp = 0, sh = 0, n = 0;
+  for (let i = firstIdxWall(A, w0); i < A.length && A[i].wall <= w1; i++) {
+    const a = A[i];
+    if (a.power == null || a.hr == null) continue;
+    sp += a.power; sh += a.hr; n++;
+  }
+  return n && sh > 0 ? sp / sh : null;
+}
+function medianAlpha(w0, w1) {
+  const v = [];
+  for (let i = firstIdxWall(S.alpha, w0); i < S.alpha.length && S.alpha[i].wall <= w1; i++) if (S.alpha[i].valid) v.push(S.alpha[i].alpha1);
+  return v.length ? median(v) : null;
+}
+/* 구간 20분 이상: 심박 드리프트 %, Δα1 */
+function computeDrift(now) {
+  const seg = S.seg;
+  if (!seg) return null;
+  const el = now - seg.start;
+  const out = { segMin: el / 60000, drift: null, dAlpha: null };
+  if (el < C.SEG_MIN_MS) return out;
+  const b0 = seg.start + C.DRIFT_BASE_FROM_MS, b1 = seg.start + C.DRIFT_BASE_TO_MS, r0 = now - C.DRIFT_RECENT_MS;
+  const efB = efWindow(b0, b1), efR = efWindow(r0, now);
+  if (efB && efR) out.drift = (efB - efR) / efB * 100;
+  const aB = medianAlpha(b0, b1), aR = medianAlpha(r0, now);
+  if (aB != null && aR != null) out.dAlpha = aR - aB;
+  return out;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑧ 강도 판정
+   ════════════════════════════════════════════════════════════════════ */
+/* 8-1 α1 영역 */
+function alphaZone(res) {
+  const s = S.settings;
+  if (!res || !res.valid) return { cls: 'n', text: '판정 보류', note: res ? res.reason : '데이터 없음' };
+  const a = res.alpha1;
+  let cls, text;
+  if (a >= s.ALPHA_VT1) { cls = 'g'; text = 'VT1 아래 — 존2 이하'; }
+  else if (a >= s.ALPHA_VT2) { cls = 'y'; text = 'VT1~VT2 — 템포~역치'; }
+  else { cls = 'r'; text = 'VT2 위 — 고강도'; }
+  const near = (v) => Math.abs(a - v) <= C.ALPHA_BORDER + 1e-9;
+  if (near(s.ALPHA_VT1) || near(s.ALPHA_VT2)) text += ' (경계 근처)';
+  return { cls, text, note: '' };
+}
+
+/* 8-2 심박 기준 */
+function hrJudge(hr) {
+  const p = S.personal, s = S.settings;
+  if (p.HRVT1 == null) return { cls: 'n', text: '심박 기준 없음 — 램프 테스트 또는 [설정]에서 HRVT1 입력' };
+  if (hr == null) return { cls: 'n', text: `HRVT1 ${Math.round(p.HRVT1)} bpm — 심박 신호 없음` };
+  const txt = `VT1 심박 대비 ${signedInt(Math.round(hr - p.HRVT1))} bpm`;
+  if (hr < p.HRVT1 - s.HR_BAND) return { cls: 'g', text: `${txt} — 존2 범위` };
+  if (hr <= p.HRVT1 + s.HR_BAND) return { cls: 'y', text: `${txt} — 경계` };
+  return { cls: 'r', text: `${txt} — VT1 초과` };
+}
+
+/* 8-3 파워 기준 */
+function powerJudge(p30) {
+  const p = S.personal, s = S.settings;
+  if (p.PVT1_ss == null) return { cls: 'n', text: '파워 기준 없음 — 램프 테스트 또는 [설정]에서 PVT1_ss 입력' };
+  const target = p.PVT1_ss * s.ZONE2_PCT;
+  if (p30 == null) return { cls: 'n', text: `존2 목표 ${Math.round(target)} W — 파워 신호 없음` };
+  const txt = `존2 목표 대비 ${signedInt(Math.round((p30 / target - 1) * 100))}% (30초 ${Math.round(p30)} W / 목표 ${Math.round(target)} W)`;
+  if (p30 <= target * C.POWER_OK_FACTOR) return { cls: 'g', text: `${txt} — 존2` };
+  if (p30 <= p.PVT1_ss) return { cls: 'y', text: `${txt} — VT1 파워 근접` };
+  return { cls: 'r', text: `${txt} — VT1 파워 초과` };
+}
+
+/* 자동 하향 조건: 지속 시간은 존2 ERG를 시작한 뒤부터 센다(시작 전부터 이어진 상태로 바로 낮추지 않음) */
+function autoLowerCondition(now) {
+  const p = S.personal, st = S.streak, from = S.erg.zone2Start || 0, last = latestAlpha();
+  const low = !!(last && last.valid && last.alpha1 < S.settings.ALPHA_VT1 && st.lowStart != null
+    && st.lowLast - Math.max(st.lowStart, from) >= C.ALPHA_LOW_SUSTAIN_MS);
+  const hrHigh = p.HRVT1 != null && S.hrHighStart != null && now - Math.max(S.hrHighStart, from) >= C.HR_HIGH_SUSTAIN_MS;
+  return low || hrHigh;
+}
+
+/* 8-4 한 줄 조언: 위에서부터 처음 맞는 것 하나만 */
+function computeAdvice(now) {
+  const s = S.settings, p = S.personal, e = S.erg;
+  const last = latestAlpha();
+  const a = last && last.valid ? last.alpha1 : null;
+  const hr = freshHr(now);
+  const p30 = S.metrics.p30;
+  const hasHr = p.HRVT1 != null, hasPw = p.PVT1_ss != null;
+  const zone2 = hasPw ? p.PVT1_ss * s.ZONE2_PCT : null;
+  const off = alphaOff(now);
+  const sfx = off ? ` · α1 사용 안 함(${off.short})` : '';
+  const R = (cls, text) => ({ cls, text });
+  const hrSlot = S.slots.hr;
+  // 심박계 없음
+  if (S.anchor == null) {
+    return R('n', hrSlot.connected || hrSlot.reconnecting ? '심박 수신 대기 중' : '심박계를 연결하세요(기기 없이 보려면 [데모 모드])');
+  }
+  // 1) 측정 문제
+  if (hr == null) return R('y', '심박 신호 없음 — 착용 상태와 연결을 확인하세요');
+  if (S.contact === 'bad') return R('y', '심박계 접촉 불량 — 전극을 물로 적시고 스트랩을 조여 주세요');
+  if (!off && S.devRrSeen && now - S.lastRRWall > C.NO_SIGNAL_MS) return R('y', 'RR 신호 없음 — 심박만 들어오고 있어 α1 판정 불가');
+  if (!off && last && last.artifactPct != null && last.artifactPct > C.ART_INVALID_PCT && now - last.wall <= C.STEP_MS * 3) {
+    return R('r', '측정 불안정 — 전극을 물로 적시고 스트랩을 조여 주세요');
+  }
+  const src = powerSource(now);
+  if (src && src.power == null) return R('y', `파워 신호 없음 — ${src.label} 연결과 페달링을 확인하세요`);
+  // RR 미지원·가공 RR: 개인 기준이 없으면 측정 문제로 안내, 있으면 심박·파워 판정을 계속(접미사로 표시)
+  if (off && off.code !== 'optical' && !hasHr && !hasPw) return R('y', off.text);
+  // 2) VT2 위
+  if (a != null && a < s.ALPHA_VT2) return R('r', 'VT2 위 — 존2 목적이면 강도를 크게 낮추세요');
+  // 자동 하향 알림·한도
+  if (e.autoMsg && now < e.autoMsgUntil) return R('y', e.autoMsg);
+  if (e.mode === 'zone2' && e.limitReached && autoLowerCondition(now)) return R('r', '자동 하향 한도(−25%) 도달 — 휴식 또는 마무리 권장');
+  // 3) 4)
+  if (hasHr && hr > p.HRVT1 + s.HR_BAND) return R('r', 'VT1 심박 초과 — 강도를 낮추세요' + sfx);
+  if (hasPw && p30 != null && p30 > p.PVT1_ss) return R('r', 'VT1 파워 초과 — 파워를 낮추세요' + sfx);
+  // 5) 6)
+  if (a != null && a < s.ALPHA_VT1) {
+    if (lowSustained()) {
+      if (hasPw && p30 != null && p30 <= zone2 * C.POWER_OK_FACTOR) return R('r', '파워는 존2인데 α1은 VT1 위 — 피로로 VT1이 내려온 신호, 파워를 5% 낮추세요');
+      if (hasHr) return R('r', '심박은 존2 범위인데 α1은 VT1 위 — 피로·더위·탈수 가능성, 강도를 조금 낮추세요');
+      return R('r', 'α1 기준 VT1 위 — 존2 목적이면 강도를 낮추세요');
+    }
+    return R('y', 'α1 하락 중 — 지켜보는 중');
+  }
+  // 7) 8) 9)
+  if (hasHr && hr >= p.HRVT1 - s.HR_BAND) return R('y', 'VT1 심박 경계 — 지금이 존2 상한' + sfx);
+  if (hasPw && p30 != null && p30 > zone2 * C.POWER_OK_FACTOR) return R('y', 'VT1 파워에 근접 — 존2 목표로 낮추세요' + sfx);
+  const dm = S.metrics.drift;
+  if (dm && dm.drift != null && dm.drift > C.DRIFT_WARN_PCT) return R('y', '심박 드리프트 증가 — 지구력 한계 신호, 파워를 낮추거나 마무리를 고려하세요' + sfx);
+  // 10) (여기까지 온 유효 α1은 VT1 이상)
+  if (a != null || hasHr || hasPw) return R('g', '존2 이하 유지 중' + sfx);
+  // 11)
+  if (off) return R('n', `${off.text} — [설정]에서 HRVT1을 입력하면 심박으로 판정합니다`);
+  return R('n', '데이터 수집 중(α1은 약 2분 후부터) — 램프 테스트로 개인 기준을 만들면 판정이 정확해집니다');
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑨ ERG 제어(FTMS)
+   ════════════════════════════════════════════════════════════════════ */
+class FtmsError extends Error {
+  constructor(op, result) {
+    super(`${FTMS.OP_NAME[op] || 'opcode 0x' + hex2(op)} → ${FTMS.RESULT_TEXT[result] || '결과 코드 ' + result}`);
+    this.op = op; this.result = result;
+  }
+}
+
+/* 제어점 응답 처리(실기기 지시와 데모 가짜 로라가 같은 경로) */
+function handleCpData(dv) {
+  const r = parseCpResponse(dv);
+  if (!r) return;
+  S.tr.lastResult = `${FTMS.OP_NAME[r.op] || '0x' + hex2(r.op)}: ${FTMS.RESULT_TEXT[r.result] || '코드 ' + r.result}`;
+  const pend = S.erg.pending;
+  if (pend && pend.op === r.op) pend.resolve(r);
+}
+
+/* 명령 한 개 쓰기 → 같은 opcode 응답을 3초 기다림(직렬화) */
+let ftmsQueue = Promise.resolve();
+function ftmsCommand(bytes) {
+  const run = () => new Promise((resolve, reject) => {
+    const cp = S.slots.tr.chars.cp;
+    if (!cp) { reject(new Error('제어점(0x2AD9) 없음')); return; }
+    const op = bytes[0];
+    const clear = () => { if (S.erg.pending && S.erg.pending.op === op) S.erg.pending = null; };
+    const timer = setTimeout(() => { clear(); reject(new Error(`${FTMS.OP_NAME[op] || 'opcode'} 응답 없음(${C.FTMS_TIMEOUT_MS / 1000}초)`)); }, C.FTMS_TIMEOUT_MS);
+    S.erg.pending = { op, resolve: (r) => { clearTimeout(timer); clear(); resolve(r); } };
+    S.erg.lastWrite = Date.now();
+    const data = Uint8Array.from(bytes);
+    let w;
+    try { w = typeof cp.writeValueWithResponse === 'function' ? cp.writeValueWithResponse(data) : cp.writeValue(data); }
+    catch (e) { clearTimeout(timer); clear(); reject(e); return; }
+    Promise.resolve(w).catch((e) => { clearTimeout(timer); clear(); reject(e); });
+  });
+  const p = ftmsQueue.then(run, run);
+  ftmsQueue = p.catch(() => {});
+  return p;
+}
+async function waitWriteSlot() {                    // 쓰기는 1초에 1번 이하
+  const wait = S.erg.lastWrite + C.ERG_WRITE_MIN_MS - Date.now();
+  if (wait > 0) await sleep(wait);
+}
+
+/* desired(원하는 목표)를 로라에 반영. 처음엔 [0x00] → [0x07] → [0x05, W] */
+async function ergPump() {
+  const e = S.erg;
+  if (e.busy) return;
+  e.busy = true;
+  try {
+    while (e.desired != null && e.desired !== e.target) {
+      const tr = S.slots.tr;
+      if (!tr.connected || !tr.chars.cp) throw new Error('로라 연결 없음');
+      if (!e.granted) {
+        await waitWriteSlot();
+        let r = await ftmsCommand(cmdRequestControl());
+        if (r.result !== FTMS.RESULT_OK) throw new FtmsError(r.op, r.result);
+        await waitWriteSlot();
+        r = await ftmsCommand(cmdStart());
+        if (r.result !== FTMS.RESULT_OK && r.result !== FTMS.RESULT_UNSUPPORTED) throw new FtmsError(r.op, r.result);
+        e.granted = true;
+      }
+      const w = e.desired;
+      await waitWriteSlot();
+      const r = await ftmsCommand(cmdSetPower(w));
+      if (r.result !== FTMS.RESULT_OK) {
+        if (r.result === FTMS.RESULT_NO_CONTROL) e.granted = false;
+        throw new FtmsError(r.op, r.result);
+      }
+      e.target = w;
+    }
+    if (e.note && e.desired === e.target) { setMsg(e.note.text, e.note.cls); e.note = null; }
+  } catch (err) {
+    e.note = null;
+    console.error('ERG 명령 실패', err);
+    if (e.target != null) e.desired = e.target;     // 마지막으로 확인된 목표로 되돌림(미확인 목표는 재연결 때 다시 전송)
+    setMsg(`ERG 명령 실패: ${errText(err)} — 다시 시도하세요. ${ZWIFT_NOTE}`, 'bad');
+  } finally {
+    e.busy = false;
+    render();
+  }
+}
+
+function effectiveMaxErg() {
+  const r = S.tr.range;
+  return Math.min(S.settings.MAX_ERG_W, r ? r.max : Infinity);
+}
+/* Supported Power Range 안, MAX_ERG_W 이하로 자르기 */
+function clampTarget(w) {
+  const r = S.tr.range;
+  const lo = r ? Math.max(0, r.min) : 0, hi = effectiveMaxErg();
+  let v = Math.round(w);
+  if (r && r.inc > 1) v = lo + Math.round((v - lo) / r.inc) * r.inc;
+  const c = clamp(v, lo, hi);
+  return { w: c, clamped: c !== Math.round(w) };
+}
+function trainerReady(quiet) {
+  const tr = S.slots.tr;
+  if (!tr.connected) { if (!quiet) setMsg('로라가 연결돼 있지 않습니다 — [로라 연결]을 먼저 하세요.', 'warn'); return false; }
+  if (!tr.chars.cp) { if (!quiet) setMsg('이 로라는 FTMS 제어(0x2AD9)를 지원하지 않습니다 — 파워만 표시합니다.', 'warn'); return false; }
+  return true;
+}
+function ergRequest(w, mode) {
+  if (!trainerReady()) return null;
+  const c = clampTarget(w);
+  S.erg.mode = mode; S.erg.desired = c.w;
+  if (c.clamped && mode !== 'ramp') setMsg(`목표 ${Math.round(w)} W → 허용 범위로 ${c.w} W`, 'warn');
+  ergPump();
+  return c;
+}
+/* ERG 첫 사용 안내(페이지마다 한 번, 데모는 생략) */
+async function ensureErgNotice() {
+  if (S.erg.noticeShown || S.demo.active) return true;
+  const ok = await confirmModal('ERG 사용 전 안내', '앱이 멈추거나 연결이 끊겨도 로라가 마지막 목표 파워를 유지할 수 있습니다. 그때는 페달을 멈추세요.', '확인하고 계속', '취소');
+  if (ok) S.erg.noticeShown = true;
+  return ok;
+}
+/* 로라 (재)연결 후: 제어 권한을 다시 받고 목표 재전송 */
+function afterTrainerConnected() {
+  const e = S.erg;
+  e.granted = false;
+  if (e.mode !== 'off') {
+    const w = e.desired != null ? e.desired : e.target;
+    if (w != null) { e.desired = w; e.target = null; ergPump(); }
+  }
+}
+
+async function ergZone2() {
+  if (S.ramp.active && S.ramp.auto) { setMsg('램프 테스트 중에는 사용할 수 없습니다.', 'warn'); return; }
+  const pv = S.personal.PVT1_ss;
+  if (pv == null) { setMsg('개인 기준 PVT1_ss가 없습니다 — 램프 테스트를 하거나 [설정]에서 입력하세요.', 'warn'); return; }
+  if (!trainerReady()) return;
+  if (!(await ensureErgNotice())) { setMsg('ERG 시작 취소'); return; }
+  const w = pv * S.settings.ZONE2_PCT;
+  const c = ergRequest(w, 'zone2');
+  if (!c) return;
+  Object.assign(S.erg, { zone2Base: c.w, zone2Start: Date.now(), lastAuto: 0, limitReached: false, autoMsg: '', autoMsgUntil: 0 });
+  const what = `존2 ERG: 목표 ${c.w} W (PVT1_ss ${Math.round(pv)} W × ${Math.round(S.settings.ZONE2_PCT * 100)}%)`;
+  S.erg.note = { text: `${what} — 로라 적용 확인`, cls: 'ok' };
+  setMsg(`${what} 전송 중…`, 'ok');
+  ergPump();
+  render();
+}
+function ergAdjust(dir) {
+  if (S.ramp.active && S.ramp.auto) { setMsg('램프 테스트 중에는 조정할 수 없습니다.', 'warn'); return; }
+  const cur = S.erg.desired != null ? S.erg.desired : S.erg.target;
+  if (S.erg.mode === 'off' || cur == null) { setMsg('ERG가 꺼져 있습니다 — [존2 ERG]를 먼저 누르세요.', 'warn'); return; }
+  const mode = S.erg.mode === 'zone2' ? 'zone2' : 'manual';
+  const c = ergRequest(cur * (1 + dir * C.ERG_STEP_PCT), mode);
+  if (!c) return;
+  if (mode === 'zone2') { S.erg.zone2Base = c.w; S.erg.limitReached = false; }
+  S.erg.note = { text: `ERG 목표 ${dir > 0 ? '+' : '−'}5% → ${c.w} W — 로라 적용 확인`, cls: 'ok' };
+  setMsg(`ERG 목표 ${dir > 0 ? '+' : '−'}5% → ${c.w} W 전송 중…`);
+  ergPump();
+  render();
+}
+/* [ERG 정지]: 목표를 RECOVERY_W로, 자동 램프·자동 하향 중지 */
+function ergStop() {
+  if (S.ramp.active && S.ramp.auto) endRamp('ERG 정지');
+  Object.assign(S.erg, { zone2Base: null, limitReached: false, autoMsg: '', autoMsgUntil: 0 });
+  if (!trainerReady(true)) {
+    if (S.erg.mode !== 'off') S.erg.mode = 'off';
+    setMsg('ERG 정지: 연결된 로라가 없습니다(제어할 대상 없음).', 'warn'); render(); return;
+  }
+  const c = ergRequest(S.settings.RECOVERY_W, 'recovery');
+  const what = `ERG 정지 — 목표 ${c ? c.w : S.settings.RECOVERY_W} W(회복), 자동 램프·자동 하향 중지`;
+  if (c) S.erg.note = { text: `${what} · 로라 적용 확인`, cls: 'warn' };
+  setMsg(what, 'warn');
+  if (c) ergPump();
+  render();
+}
+/* 자동 하향(설정, 기본 꺼짐): 존2 ERG 중 α1 < VT1 2분 또는 HR > HRVT1 + HR_BAND 1분 → −5% */
+function autoLowerTick(now) {
+  const e = S.erg;
+  if (!S.settings.AUTO_LOWER || e.mode !== 'zone2' || e.target == null || e.zone2Base == null) return;
+  if (!autoLowerCondition(now)) return;
+  if (e.lastAuto && now - e.lastAuto < C.AUTO_LOWER_COOLDOWN_MS) return;
+  const floor = Math.round(e.zone2Base * (1 - C.AUTO_LOWER_MAX_PCT));
+  const cur = e.desired != null ? e.desired : e.target;
+  if (cur <= floor) { e.limitReached = true; return; }   // 더 내리지 않음, 자동으로 올리지도 않음
+  const c = ergRequest(Math.max(floor, cur * (1 - C.AUTO_LOWER_PCT)), 'zone2');
+  if (!c) return;
+  e.lastAuto = now;
+  e.autoMsg = `자동으로 목표를 ${c.w} W로 낮춤`;
+  e.autoMsgUntil = now + C.AUTO_MSG_MS;
+  if (c.w <= floor) e.limitReached = true;
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑩ 램프 테스트(개인 기준 측정)
+   ════════════════════════════════════════════════════════════════════ */
+function openRampDialog() {
+  if (S.ramp.active) { setMsg('램프 테스트가 이미 진행 중입니다.'); return; }
+  if (!S.slots.hr.connected) { setMsg('심박계를 먼저 연결하세요(또는 [데모 모드]).', 'warn'); return; }
+  if (S.settings.OPTICAL) { setMsg('광학 센서 모드에서는 α1을 계산하지 않아 램프 테스트를 할 수 없습니다.', 'warn'); return; }
+  if (S.demo.active && S.session.active) { setMsg('데모 기록 중에는 램프를 시작할 수 없습니다 — 먼저 [기록 종료·저장]을 누르세요.', 'warn'); return; }
+  const s = S.settings, auto = trainerReady(true);
+  $('rampMode').textContent = (auto
+    ? `자동 램프: ${s.RAMP_START_W} W부터 분당 +${s.RAMP_SLOPE_W_PER_MIN} W(10초마다 갱신). 종료: 유효 α1 < ${s.ALPHA_VT2.toFixed(2)} 1분 지속, HR ≥ HR_MAX, 목표 ${effectiveMaxErg()} W 도달, [종료]·[ERG 정지]. 종료 후 ${s.RECOVERY_W} W.`
+    : '수동 램프(로라 없음): 1분마다 기어 한 단(또는 +15~30 W) 올리세요. α1이 0.5 아래로 1분 이상 유지되거나 더 버티기 힘들면 [종료]. (α1 < VT2 1분 지속·HR ≥ HR_MAX면 자동 종료)')
+    + (S.demo.active ? ' 데모: 시나리오를 0초부터 다시 시작하고 12분 시점에 자동 종료합니다.' : '');
+  $('rampHrMax').value = s.HR_MAX != null ? s.HR_MAX : '';
+  $('rampErr').textContent = '';
+  if (!$('dlgRamp').open) $('dlgRamp').showModal();
+  setMsg('램프 테스트 안내를 확인하고 최대 심박을 입력하세요.');
+}
+function onRampStartClick() {
+  const v = Number($('rampHrMax').value);
+  const L = SETTING_LIMITS.HR_MAX;
+  if (!$('rampHrMax').value || !isFinite(v) || v < L[0] || v > L[1]) { $('rampErr').textContent = `최대 심박을 ${L[0]}~${L[1]} 사이로 입력하세요.`; return; }
+  S.settings.HR_MAX = Math.round(v); saveSettings();
+  $('dlgRamp').close();
+  startRamp();
+}
+async function startRamp() {
+  const auto = trainerReady(true);
+  if (auto && !(await ensureErgNotice())) { setMsg('램프 테스트 취소'); return; }
+  if (S.demo.active) restartDemoScenario();        // 데모: 시나리오 0초부터(12분 시점에 자동 종료)
+  const now = Date.now();
+  Object.assign(S.ramp, { active: true, auto, start: now, end: 0, endReason: '', lastStep: -1, result: null,
+    demoEnd: S.demo.active ? S.demo.start + C.DEMO_CYCLE_S * 1000 : 0 });
+  S.seg = null;
+  const s = S.settings;
+  setMsg(auto ? `자동 램프 시작: ${s.RAMP_START_W} W부터 분당 +${s.RAMP_SLOPE_W_PER_MIN} W` : '수동 램프 시작: 1분마다 기어 한 단(또는 +15~30 W) 올리세요.', 'ok');
+  rampTick(now);
+  render(now);
+}
+function rampTick(now) {
+  const r = S.ramp;
+  if (!r.active) return;
+  const s = S.settings;
+  if (r.auto) {
+    const step = Math.floor((now - r.start) / C.RAMP_STEP_MS);
+    if (step !== r.lastStep) {
+      r.lastStep = step;
+      const w = s.RAMP_START_W + s.RAMP_SLOPE_W_PER_MIN / 60 * (step * C.RAMP_STEP_MS / 1000);
+      if (w >= effectiveMaxErg()) { endRamp(`목표가 최대 ${effectiveMaxErg()} W에 도달`); return; }
+      if (trainerReady(true)) ergRequest(w, 'ramp');
+    }
+  }
+  const hr = freshHr(now);
+  if (s.HR_MAX != null && hr != null && hr >= s.HR_MAX) { endRamp(`심박 ${hr} bpm ≥ 최대 심박 ${s.HR_MAX}`); return; }
+  if (vt2Sustained(r.start)) { endRamp(`유효 α1 < ${s.ALPHA_VT2.toFixed(2)} 1분 지속`); return; }
+  if (r.demoEnd && now >= r.demoEnd) { endRamp('데모 시나리오 12분 시점'); return; }
+}
+function endRamp(reason) {
+  const r = S.ramp;
+  if (!r.active) return;
+  r.active = false; r.end = Date.now(); r.endReason = reason;
+  if (r.auto && trainerReady(true)) ergRequest(S.settings.RECOVERY_W, 'recovery');
+  r.result = analyzeRamp(r);
+  setMsg(`램프 테스트 종료: ${reason}`, 'ok');
+  showRampResult(r.result);
+  render();
+}
+
+function fitAlpha(xs, ys) {
+  const f = linreg(xs, ys);
+  const reasons = [];
+  if (f.n < C.RAMP_MIN_POINTS) reasons.push(`점 ${f.n}개 < ${C.RAMP_MIN_POINTS}`);
+  if (!(f.slope < 0)) reasons.push('기울기가 음수가 아님');
+  if (!(f.r2 >= C.RAMP_MIN_R2)) reasons.push(`R² ${isFinite(f.r2) ? f.r2.toFixed(2) : '--'} < ${C.RAMP_MIN_R2}`);
+  return { ...f, ok: reasons.length === 0, reasons };
+}
+/* 수동 램프: 램프 구간 1초 파워–시간 회귀 기울기(W/초) */
+function rampPowerSlope(r) {
+  const xs = [], ys = [];
+  for (let i = firstIdxWall(S.samples, r.start); i < S.samples.length && S.samples[i].wall <= r.end; i++) {
+    const sm = S.samples[i];
+    if (sm.power != null) { xs.push((sm.wall - r.start) / 1000); ys.push(sm.power); }
+  }
+  if (xs.length < C.RAMP_POWER_MIN_SAMPLES) return null;
+  const f = linreg(xs, ys);
+  return isFinite(f.slope) && f.slope > 0 ? f.slope : null;
+}
+/* 분석: 0.40 ≤ α1 ≤ 1.10 점만 회귀, 외삽 금지 */
+function analyzeRamp(r) {
+  const s = S.settings;
+  const pts = S.alpha.filter((a) => a.valid && a.wall >= r.start && a.wall <= r.end && a.artifactPct <= C.RAMP_MAX_ART_PCT);
+  const fit = pts.filter((a) => a.alpha1 >= C.RAMP_FIT_MIN && a.alpha1 <= C.RAMP_FIT_MAX);
+  let obsMin = Infinity, obsMax = -Infinity;
+  for (const a of pts) { obsMin = Math.min(obsMin, a.alpha1); obsMax = Math.max(obsMax, a.alpha1); }
+  const hrFit = fitAlpha(fit.map((a) => a.hrMean), fit.map((a) => a.alpha1));
+  const pwPts = fit.filter((a) => a.pMean != null);
+  const pwFit = fitAlpha(pwPts.map((a) => a.pMean), pwPts.map((a) => a.alpha1));
+  const cross = (f, y) => (f.ok ? (y - f.intercept) / f.slope : null);
+  const hasVT1 = pts.length > 0 && obsMin < s.ALPHA_VT1 && obsMax > s.ALPHA_VT1;
+  const hasVT2 = pts.length > 0 && obsMin < s.ALPHA_VT2 && obsMax > s.ALPHA_VT2;
+  const slopeWps = r.auto ? s.RAMP_SLOPE_W_PER_MIN / 60 : rampPowerSlope(r);
+  const HRVT1 = hasVT1 ? cross(hrFit, s.ALPHA_VT1) : null;
+  const HRVT2 = hasVT2 ? cross(hrFit, s.ALPHA_VT2) : null;
+  const PVT1_ramp = hasVT1 ? cross(pwFit, s.ALPHA_VT1) : null;
+  const PVT2 = hasVT2 ? cross(pwFit, s.ALPHA_VT2) : null;
+  const PVT1_ss = PVT1_ramp != null && slopeWps != null ? PVT1_ramp - slopeWps * s.MRT_S : null;  // 일정 파워 보정
+  return { date: localDate(r.end), start: r.start, end: r.end, endReason: r.endReason, auto: r.auto,
+    nAll: pts.length, nFit: fit.length, obsMin: pts.length ? obsMin : null, obsMax: pts.length ? obsMax : null,
+    hrFit, pwFit, HRVT1, HRVT2, PVT1_ramp, PVT1_ss, PVT2, slopeWps, hasVT1, hasVT2, mrt: s.MRT_S,
+    hrPts: fit.map((a) => [a.hrMean, a.alpha1]), pwPts: pwPts.map((a) => [a.pMean, a.alpha1]) };
+}
+/* 저장 가능한 값: 신뢰 조건을 만족한 회귀에서 계산된 값만(범위 확인) */
+function rampSaveValues(res) {
+  const v = {};
+  const ok = (k, x) => x != null && isFinite(x) && x >= SETTING_LIMITS[k][0] && x <= SETTING_LIMITS[k][1];
+  if (res.hrFit.ok) { if (ok('HRVT1', res.HRVT1)) v.HRVT1 = Math.round(res.HRVT1); if (ok('HRVT2', res.HRVT2)) v.HRVT2 = Math.round(res.HRVT2); }
+  if (res.pwFit.ok) { if (ok('PVT1_ss', res.PVT1_ss)) v.PVT1_ss = Math.round(res.PVT1_ss); if (ok('PVT2', res.PVT2)) v.PVT2 = Math.round(res.PVT2); }
+  return v;
+}
+function showRampResult(res) {
+  const s = S.settings, body = $('resBody');
+  body.textContent = '';
+  const add = (label, value, cls) => {
+    const row = document.createElement('div'); row.className = 'res-row' + (cls ? ' ' + cls : '');
+    const a = document.createElement('span'); a.textContent = label;
+    const b = document.createElement('strong'); b.textContent = value;
+    row.append(a, b); body.append(row);
+  };
+  const fmt = (v, unit) => (v == null || !isFinite(v) ? '계산 안 됨' : `${Math.round(v)} ${unit}`);
+  const fitTxt = (f) => (f.n >= 2 && isFinite(f.r2) ? `R² ${f.r2.toFixed(2)} · 점 ${f.n}개` : `점 ${f.n}개`);
+  add('날짜', res.date);
+  add('종료 사유', res.endReason);
+  add('방식', res.auto ? `자동 램프(${s.RAMP_START_W} W부터 분당 +${s.RAMP_SLOPE_W_PER_MIN} W)` : '수동 램프');
+  add('유효 α1 점(아티팩트 ≤ 3%)', `${res.nAll}개 · 회귀 사용 ${res.nFit}개(α1 ${C.RAMP_FIT_MIN.toFixed(2)}~${C.RAMP_FIT_MAX.toFixed(2)})`);
+  add(`HRVT1 (α1 ${s.ALPHA_VT1.toFixed(2)})`, fmt(res.HRVT1, 'bpm'));
+  add(`HRVT2 (α1 ${s.ALPHA_VT2.toFixed(2)})`, fmt(res.HRVT2, 'bpm'));
+  add('α1–심박 회귀', fitTxt(res.hrFit));
+  add('PVT1 (램프)', fmt(res.PVT1_ramp, 'W'));
+  add('PVT1_ss (일정 파워 보정)', res.PVT1_ss == null ? '계산 안 됨'
+    : `${Math.round(res.PVT1_ss)} W (램프 − ${res.slopeWps.toFixed(3)} W/초 × ${res.mrt}초)`);
+  add('PVT2 (램프)', fmt(res.PVT2, 'W'));
+  add('α1–파워 회귀', fitTxt(res.pwFit));
+  if (!res.hrFit.ok) add('심박 기준', `신뢰도 낮음 — 재측정 권장 (${res.hrFit.reasons.join(', ')})`, 'bad');
+  if (!res.pwFit.ok) add('파워 기준', `신뢰도 낮음 — 재측정 권장 (${res.pwFit.reasons.join(', ')})`, 'bad');
+  if (!res.hasVT1) add('VT1', `관측 α1이 ${s.ALPHA_VT1.toFixed(2)} 위·아래에 모두 있지 않아 계산하지 않음(외삽 금지)`, 'warn');
+  if (!res.hasVT2) add('VT2', `관측 α1 최솟값이 ${s.ALPHA_VT2.toFixed(2)} 미만이 아니어서 계산하지 않음`, 'warn');
+  if (res.slopeWps == null && res.PVT1_ramp != null) add('PVT1_ss', '램프 파워 기울기를 구하지 못해 보정값을 계산하지 않음', 'warn');
+  const vals = rampSaveValues(res);
+  const keys = Object.keys(vals);
+  $('btnResSave').disabled = !keys.length;
+  $('resSaveNote').textContent = keys.length
+    ? `[저장]하면 개인 기준으로 저장: ${keys.map((k) => `${k} ${vals[k]}`).join(', ')}`
+    : '저장할 수 있는 값이 없습니다(신뢰도 조건 미충족).';
+  if (!$('dlgResult').open) $('dlgResult').showModal();
+  drawScatter($('scHr'), res.hrPts, res.hrFit, '창 평균 HR (bpm)', [[res.HRVT1, 'VT1'], [res.HRVT2, 'VT2']]);
+  drawScatter($('scPw'), res.pwPts, res.pwFit, '창 평균 파워 (W)', [[res.PVT1_ramp, 'VT1'], [res.PVT2, 'VT2']]);
+}
+function saveRampResult() {
+  const res = S.ramp.result;
+  if (!res) return;
+  const vals = rampSaveValues(res);
+  if (!Object.keys(vals).length) { setMsg('저장할 수 있는 값이 없습니다.', 'warn'); return; }
+  S.personal = { ...S.personal, ...vals, date: res.date };
+  savePersonal();
+  $('dlgResult').close();
+  setMsg(`개인 기준 저장: ${Object.entries(vals).map(([k, v]) => `${k} ${v}`).join(', ')} (${res.date})`, 'ok');
+  render();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑪ UI
+   ════════════════════════════════════════════════════════════════════ */
+function setMsg(text, level) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg' + (level ? ' ' + level : '');
+}
+function setCls(id, base, cls, text) { const el = $(id); el.className = (base ? base + ' ' : '') + cls; if (text != null) el.textContent = text; }
+function fmtElapsed(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const p = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
+
+/* 모달 확인 창(여러 개가 겹치면 순서대로) */
+let confirmChain = Promise.resolve();
+function confirmModal(title, text, okText, cancelText) {
+  const run = () => new Promise((resolve) => {
+    const dlg = $('dlgConfirm');
+    $('cfTitle').textContent = title; $('cfText').textContent = text;
+    $('cfOk').textContent = okText || '확인'; $('cfCancel').textContent = cancelText || '취소';
+    const done = (v) => { $('cfOk').onclick = null; $('cfCancel').onclick = null; dlg.oncancel = null; if (dlg.open) dlg.close(); resolve(v); };
+    $('cfOk').onclick = () => done(true);
+    $('cfCancel').onclick = () => done(false);
+    dlg.oncancel = (ev) => { ev.preventDefault(); done(false); };
+    if (!dlg.open) dlg.showModal();
+  });
+  const p = confirmChain.then(run, run);
+  confirmChain = p.catch(() => {});
+  return p;
+}
+
+function render(now) {
+  if (now == null) now = Date.now();
+  try {
+    renderStatus(now); renderCards(now); renderIntensity(now); renderRampPanel(now); renderButtons(); drawChart(now);
+  } catch (e) { console.error('화면 갱신 오류', e); }
+}
+
+function renderStatus(now) {
+  for (const [k, id] of [['hr', 'chipHr'], ['pm', 'chipPm'], ['tr', 'chipTr']]) {
+    const sl = S.slots[k];
+    let t = `${sl.label}: ${sl.status}`;
+    if (sl.device) t += ` · ${sl.name}`;
+    if (sl.connected) t += sl.battery != null ? ` · 🔋${sl.battery}%` : (sl.batteryNote ? ` · ${sl.batteryNote}` : '');
+    if (k === 'tr' && sl.connected && S.tr.statusText) t += ` · ${S.tr.statusText}`;
+    $(id).textContent = t;
+    $(id).className = 'chip' + (sl.connected ? ' ok' : sl.status === '끊김' ? ' bad' : sl.status === '대기' ? '' : ' warn');
+  }
+  const off = alphaOff(now);
+  let rrT = 'RR: --', rrC = '';
+  if (S.anchor != null) {
+    if (S.settings.OPTICAL) { rrT = 'RR: 사용 안 함(광학 센서)'; rrC = ' warn'; }
+    else if (off && off.code === 'norr') { rrT = 'RR: 미지원'; rrC = ' bad'; }
+    else if (!S.devRrSeen) { rrT = 'RR: 수신 대기'; rrC = ' warn'; }
+    else if (now - S.lastRRWall > C.NO_SIGNAL_MS) { rrT = 'RR: 신호 없음'; rrC = ' bad'; }
+    else if (off && off.code === 'fake') { rrT = 'RR: 가공 의심'; rrC = ' bad'; }
+    else { rrT = 'RR: 수신 중'; rrC = ' ok'; }
+  }
+  $('chipRr').textContent = rrT; $('chipRr').className = 'chip' + rrC;
+  const hr = freshHr(now);
+  let cT = '접촉: --', cC = '';
+  if (hr != null) {
+    if (S.contact === 'ok') { cT = '접촉: 양호'; cC = ' ok'; }
+    else if (S.contact === 'bad') { cT = '접촉: 불량'; cC = ' bad'; }
+    else { cT = '접촉: 정보 없음'; }
+  }
+  $('chipContact').textContent = cT; $('chipContact').className = 'chip' + cC;
+  const src = powerSource(now);
+  $('chipSrc').textContent = src ? `파워: ${src.label}${src.power == null ? ' · 신호 없음' : ''}` : '파워: 없음';
+  $('chipSrc').className = 'chip' + (src ? (src.power == null ? ' bad' : ' ok') : '');
+}
+
+function renderCards(now) {
+  const hr = freshHr(now);
+  $('vHr').textContent = hr != null ? String(hr) : '--';
+  $('sHr').textContent = hr != null ? 'bpm' : (S.slots.hr.connected ? '심박 신호 없음' : '미연결');
+  const last = latestAlpha();
+  if (last && last.valid) {
+    const tr = alphaTrend(now), z = alphaZone(last);
+    setCls('vAlpha', 'val', z.cls);
+    $('vAlphaNum').textContent = last.alpha1.toFixed(2); $('vAlphaArrow').textContent = tr.arrow;
+    $('sAlpha').textContent = tr.text;
+  } else {
+    setCls('vAlpha', 'val', 'n');
+    $('vAlphaNum').textContent = '--'; $('vAlphaArrow').textContent = '';
+    $('sAlpha').textContent = last ? last.reason : (S.anchor == null ? '심박계 연결 필요' : '첫 계산 대기(5초 간격)');
+  }
+  const src = powerSource(now), e = S.erg;
+  $('vPower').textContent = S.metrics.p3 != null ? String(Math.round(S.metrics.p3)) : '--';
+  let ps = src ? `W · ${src.label}` : 'W · 파워 출처 없음';
+  if (e.mode !== 'off') {
+    const label = { zone2: '존2 ERG', manual: 'ERG', ramp: '램프 ERG', recovery: '회복 ERG' }[e.mode] || 'ERG';
+    ps = `${label} ${e.target != null ? e.target + ' W' : '미확인'}${e.desired != null && e.desired !== e.target ? ` → ${e.desired} W 전송 중` : ''}`;
+    if (S.tr.lastResult) ps += ` · ${S.tr.lastResult}`;
+  }
+  $('sPower').textContent = ps;
+  const cad = S.metrics.cadence;
+  $('vCad').textContent = cad != null ? String(Math.round(cad)) : '--';
+  if (last && last.artifactPct != null) {
+    const ap = last.artifactPct;
+    const cls = ap > C.ART_INVALID_PCT ? 'r' : ap >= C.ART_WARN_PCT ? 'y' : 'g';
+    setCls('vArt', 'val', cls, `${ap.toFixed(1)}%`);
+    let t = ap > C.ART_INVALID_PCT ? '측정 불안정 — 전극을 물로 적시고 스트랩을 조여 주세요' : ap >= C.ART_WARN_PCT ? '참고용' : '정상';
+    const c = S.session.counts;
+    if (S.session.active && c.total + c.missing > 0) t += ` · 세션 ${((c.art + c.missing) / (c.total + c.missing) * 100).toFixed(1)}%`;
+    $('sArt').textContent = t;
+  } else { setCls('vArt', 'val', 'n', '--'); $('sArt').textContent = '--'; }
+  const ss = S.session;
+  if (ss.active) { $('vElapsed').textContent = fmtElapsed(now - ss.start); $('sElapsed').textContent = ss.demo ? '기록 중(데모)' : '기록 중'; }
+  else if (ss.end) { $('vElapsed').textContent = fmtElapsed(ss.end - ss.start); $('sElapsed').textContent = '기록 종료'; }
+  else { $('vElapsed').textContent = '--:--'; $('sElapsed').textContent = '대기(연결만 돼도 α1 계산)'; }
+}
+
+function renderIntensity(now) {
+  const s = S.settings, last = latestAlpha();
+  const z = alphaZone(last);
+  setCls('zAlpha', '', z.cls, z.note ? `${z.text} — ${z.note}` : z.text);
+  const hj = hrJudge(freshHr(now));
+  setCls('zHr', '', hj.cls, hj.text);
+  const pj = powerJudge(S.metrics.p30);
+  setCls('zPower', '', pj.cls, pj.text);
+  const adv = computeAdvice(now);
+  setCls('advice', 'advice', adv.cls, adv.text);
+  setCls('adviceTop', 'advice top-advice', adv.cls, adv.text);
+  // 드리프트·Δα1(구간 20분 이상일 때)
+  const dm = S.metrics.drift;
+  let dt, dc = 'n';
+  if (!S.seg || !dm) dt = S.ramp.active ? '램프 중 — 드리프트 계산 안 함' : '일정 파워 구간 없음(파워가 필요)';
+  else if (dm.segMin < C.SEG_MIN_MS / 60000) dt = `일정 파워 구간 ${Math.floor(dm.segMin)}분 — 20분 이상이면 드리프트 표시`;
+  else {
+    const parts = [];
+    if (dm.drift != null) {
+      dc = dm.drift > C.DRIFT_BAD_PCT ? 'r' : dm.drift >= C.DRIFT_WARN_PCT ? 'y' : 'g';
+      parts.push(`심박 드리프트 ${signedFix(dm.drift, 1)}% (${dc === 'r' ? '큼' : dc === 'y' ? '주의' : '양호'})`);
+    } else parts.push('심박 드리프트 계산 불가');
+    if (dm.dAlpha != null) {
+      parts.push(`Δα1 ${signedFix(dm.dAlpha, 2)}${dm.dAlpha <= C.DALPHA_WARN ? ' α1 하락(피로 신호)' : ''}`);
+      if (dm.dAlpha <= C.DALPHA_WARN && dc !== 'r') dc = 'y';
+    }
+    dt = `구간 ${Math.floor(dm.segMin)}분 · ${parts.join(' · ')}`;
+  }
+  setCls('zDrift', 'drift', dc, dt);
+  // 게이지
+  const span = C.GAUGE_MAX - C.GAUGE_MIN;
+  const pos = (v) => clamp((v - C.GAUGE_MIN) / span, 0, 1) * 100;
+  const p2 = pos(s.ALPHA_VT2), p1 = pos(s.ALPHA_VT1);
+  $('gzR').style.width = p2 + '%'; $('gzY').style.width = (p1 - p2) + '%'; $('gzG').style.width = (100 - p1) + '%';
+  $('gLine2').style.left = p2 + '%'; $('gLine1').style.left = p1 + '%';
+  $('gL2').style.left = p2 + '%'; $('gL1').style.left = p1 + '%';
+  $('gL2').textContent = s.ALPHA_VT2.toFixed(2); $('gL1').textContent = s.ALPHA_VT1.toFixed(2);
+  const valid = !!(last && last.valid);
+  $('gauge').className = 'gauge' + (valid ? '' : ' off');
+  if (valid) $('gMark').style.left = pos(last.alpha1) + '%';
+}
+
+function renderRampPanel(now) {
+  const r = S.ramp, s = S.settings;
+  $('rampPanel').hidden = !r.active;
+  if (!r.active) return;
+  $('rampTitle').textContent = r.auto ? '자동 램프 테스트 진행 중' : '수동 램프 테스트 진행 중';
+  $('rpElapsed').textContent = fmtElapsed(now - r.start);
+  const last = latestAlpha();
+  $('rpAlpha').textContent = last && last.valid ? last.alpha1.toFixed(2) : '--';
+  $('rpHr').textContent = last && last.hrMean != null ? String(Math.round(last.hrMean)) : '--';
+  $('rpPower').textContent = last && last.pMean != null ? `${Math.round(last.pMean)} W` : '--';
+  $('rpTarget').textContent = r.auto ? (S.erg.target != null ? `${S.erg.target} W` : '--') : '수동';
+  $('rampHint').textContent = r.auto
+    ? `종료 조건: 유효 α1 < ${s.ALPHA_VT2.toFixed(2)} 1분 지속 · HR ≥ ${s.HR_MAX} · 목표 ${effectiveMaxErg()} W 도달 · [종료]/[ERG 정지]${r.demoEnd ? ' · 데모 12분 시점' : ''}`
+    : `1분마다 기어 한 단(또는 +15~30 W) 올리세요. α1이 0.5 아래로 1분 이상 유지되거나 더 버티기 힘들면 [종료]. HR ≥ ${s.HR_MAX}이면 자동 종료.`;
+}
+
+function renderButtons() {
+  $('btnSession').textContent = S.session.active ? '기록 종료·저장' : '세션 시작';
+  $('btnSession').classList.toggle('active', S.session.active);
+  $('btnDemo').textContent = S.demo.active ? '데모 종료' : '데모 모드';
+  $('btnWake').textContent = S.wake.lock ? '화면 꺼짐 방지 ON' : (S.wake.want ? '화면 꺼짐 방지 ON(대기)' : '화면 꺼짐 방지 OFF');
+  $('demoBadge').hidden = !S.demo.active;
+  document.body.classList.toggle('demo', S.demo.active);
+  const ready = trainerReady(true);
+  for (const id of ['btnZone2', 'btnMinus', 'btnPlus']) $(id).classList.toggle('dim', !ready);
+  $('btnZone2').classList.toggle('active', S.erg.mode === 'zone2');
+  $('btnRamp').classList.toggle('active', S.ramp.active);
+}
+
+/* 설정 창(⑪ UI 계속) — 입력 칸은 아래 목록으로 만든다 */
+const SETTING_FIELDS = [
+  { key: 'HRVT1', group: 'setPersonal', label: 'HRVT1 (bpm)', step: 1, personal: true },
+  { key: 'HRVT2', group: 'setPersonal', label: 'HRVT2 (bpm)', step: 1, personal: true },
+  { key: 'PVT1_ss', group: 'setPersonal', label: 'PVT1_ss 일정 파워 VT1 (W)', step: 1, personal: true },
+  { key: 'HR_BAND', group: 'setJudge', label: 'HR_BAND 심박 경계 폭 (bpm)', step: 1 },
+  { key: 'ZONE2_PCT', group: 'setJudge', label: 'ZONE2_PCT 존2 목표 (PVT1_ss의 %)', step: 1, scale: 100 },
+  { key: 'ALPHA_VT1', group: 'setJudge', label: 'α1 VT1 기준', step: 0.01 },
+  { key: 'ALPHA_VT2', group: 'setJudge', label: 'α1 VT2 기준', step: 0.01 },
+  { key: 'MRT_S', group: 'setRamp', label: 'MRT_S 램프 반응 지연 (초)', step: 1 },
+  { key: 'RAMP_START_W', group: 'setRamp', label: 'RAMP_START_W 램프 시작 (W)', step: 5 },
+  { key: 'RAMP_SLOPE_W_PER_MIN', group: 'setRamp', label: 'RAMP_SLOPE_W_PER_MIN (W/분)', step: 1 },
+  { key: 'MAX_ERG_W', group: 'setRamp', label: 'MAX_ERG_W ERG 상한 (W)', step: 5 },
+  { key: 'RECOVERY_W', group: 'setRamp', label: 'RECOVERY_W 회복 목표 (W)', step: 5 },
+  { key: 'HR_MAX', group: 'setRamp', label: 'HR_MAX 최대 심박 (bpm, 비우면 없음)', step: 1, optional: true },
+];
+function buildSettingsForm() {
+  for (const f of SETTING_FIELDS) {
+    const row = document.createElement('div'); row.className = 'field';
+    const lab = document.createElement('label'); lab.htmlFor = 'set_' + f.key; lab.textContent = f.label;
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.id = 'set_' + f.key; inp.step = String(f.step); inp.inputMode = 'decimal';
+    const L = SETTING_LIMITS[f.key], k = f.scale || 1;
+    if (L) { inp.min = String(Math.round(L[0] * k * 100) / 100); inp.max = String(Math.round(L[1] * k * 100) / 100); }
+    row.append(lab, inp);
+    $(f.group).append(row);
+  }
+}
+function openSettings() {
+  for (const f of SETTING_FIELDS) {
+    const v = f.personal ? S.personal[f.key] : S.settings[f.key];
+    const el = $('set_' + f.key);
+    el.classList.remove('bad');
+    el.value = v == null ? '' : String(Math.round(v * (f.scale || 1) * 100) / 100);
+  }
+  $('set_AUTO_LOWER').checked = !!S.settings.AUTO_LOWER;
+  $('set_OPTICAL').checked = !!S.settings.OPTICAL;
+  const p = S.personal;
+  $('setPersonalInfo').textContent = `PVT2 ${p.PVT2 != null ? Math.round(p.PVT2) + ' W' : '없음'} · 측정일 ${p.date || '없음'}`
+    + (p.PVT1_ss != null ? ` · 현재 존2 목표 ${Math.round(p.PVT1_ss * S.settings.ZONE2_PCT)} W` : '');
+  $('setErr').textContent = '';
+  if (!$('dlgSettings').open) $('dlgSettings').showModal();
+  setMsg('설정 창을 열었습니다.');
+}
+function saveSettingsForm() {
+  const errs = [], ns = { ...S.settings }, np = { ...S.personal };
+  let personalChanged = false;
+  for (const f of SETTING_FIELDS) {
+    const el = $('set_' + f.key), k = f.scale || 1, L = SETTING_LIMITS[f.key];
+    el.classList.remove('bad');
+    const raw = el.value.trim();
+    let v = null;
+    if (raw === '') {
+      if (!(f.personal || f.optional)) { errs.push(`${f.label}: 값 필요`); el.classList.add('bad'); continue; }
+    } else {
+      v = Number(raw) / k;
+      if (!isFinite(v) || v < L[0] - 1e-9 || v > L[1] + 1e-9) {
+        errs.push(`${f.label}: ${Math.round(L[0] * k * 100) / 100}~${Math.round(L[1] * k * 100) / 100}`); el.classList.add('bad'); continue;
+      }
+    }
+    if (f.personal) { if (np[f.key] !== v) { np[f.key] = v; personalChanged = true; } }
+    else ns[f.key] = v;
+  }
+  if (!errs.length && ns.ALPHA_VT2 >= ns.ALPHA_VT1) errs.push('α1 VT2 기준은 VT1 기준보다 작아야 합니다');
+  if (errs.length) { $('setErr').textContent = '입력 확인 — ' + errs.join(' / '); return; }
+  ns.AUTO_LOWER = $('set_AUTO_LOWER').checked;
+  ns.OPTICAL = $('set_OPTICAL').checked;
+  const opticalChanged = ns.OPTICAL !== S.settings.OPTICAL;
+  S.settings = ns; saveSettings();
+  if (personalChanged) { np.date = localDate(Date.now()); S.personal = np; savePersonal(); }
+  $('dlgSettings').close();
+  setMsg('설정 저장됨' + (personalChanged ? ' · 개인 기준 직접 입력 반영' : '')
+    + (opticalChanged ? (ns.OPTICAL ? ' · 광학 센서 모드: α1 끔' : ' · 광학 센서 모드 해제') : ''), 'ok');
+  if (opticalChanged && S.anchor != null) alphaTick();
+  render();
+}
+async function resetPersonal() {
+  const ok = await confirmModal('개인 기준 초기화', 'HRVT1·HRVT2·PVT1_ss·PVT2와 측정일을 지웁니다. 계속할까요?', '초기화', '취소');
+  if (!ok) return;
+  S.personal = { ...EMPTY_PERSONAL }; savePersonal();
+  if ($('dlgSettings').open) openSettings();
+  setMsg('개인 기준을 초기화했습니다.', 'warn');
+  render();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑫ 차트(Canvas 1개, 3단, 같은 시간축 최근 5분)
+   ════════════════════════════════════════════════════════════════════ */
+function strokeSeries(ctx, pts, color, width) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.setLineDash([]);
+  ctx.beginPath();
+  let pen = false;
+  for (const p of pts) {
+    if (!p) { pen = false; continue; }
+    if (!pen) { ctx.moveTo(p[0], p[1]); pen = true; } else ctx.lineTo(p[0], p[1]);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function hDash(ctx, y, x0, x1, color, label, left) {
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.restore();
+  if (!label) return;
+  if (left) {                                    // 왼쪽 라벨은 선 아래에 배경을 깔고 그림(바로 위 PVT1_ss 선과 겹치지 않게)
+    ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const w = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(16,21,28,0.85)'; ctx.fillRect(x0 + 38, y + 1, w + 4, 13);
+    ctx.fillStyle = color; ctx.fillText(label, x0 + 40, y + 2); ctx.restore();
+  } else {
+    ctx.fillStyle = color; ctx.textBaseline = 'bottom'; ctx.textAlign = 'right'; ctx.fillText(label, x1 - 2, y - 1);
+  }
+}
+function axisLabels(ctx, p, L, lo, hi, name, dec) {
+  ctx.fillStyle = '#8b949e'; ctx.textAlign = 'right';
+  ctx.textBaseline = 'top'; ctx.fillText(hi.toFixed(dec || 0), L - 4, p.top);
+  ctx.textBaseline = 'bottom'; ctx.fillText(lo.toFixed(dec || 0), L - 4, p.top + p.h);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#c9d1d9'; ctx.fillText(name, L + 4, p.top + 2);
+}
+
+function drawChart(now) {
+  const cv = $('chart');
+  if (!cv) return;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }  // devicePixelRatio·리사이즈 대응
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const t1 = now, t0 = now - C.CHART_MS;
+  const L = 34, Rm = 6, T = 2, B = 16, G = 6;
+  const ph = (H - T - B - 2 * G) / 3;
+  const P = [0, 1, 2].map((i) => ({ top: T + i * (ph + G), h: ph }));
+  const xOf = (t) => L + (t - t0) / C.CHART_MS * (W - L - Rm);
+  ctx.font = '10px system-ui, sans-serif';
+  for (const p of P) { ctx.fillStyle = '#10151c'; ctx.fillRect(L, p.top, W - L - Rm, p.h); }
+  // 세로 눈금·시간 라벨
+  ctx.strokeStyle = '#222b36'; ctx.lineWidth = 1; ctx.fillStyle = '#8b949e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let m = 0; m <= 5; m++) {
+    const x = xOf(t0 + m * 60000);
+    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, H - B); ctx.stroke();
+    ctx.fillText(m === 5 ? '지금' : `−${5 - m}분`, clamp(x, L + 14, W - Rm - 12), H - B / 2);
+  }
+  // 신호 누락(gap) 회색 음영
+  if (S.anchor != null) {
+    ctx.fillStyle = 'rgba(150,150,150,0.32)';
+    for (const g of S.gaps) {
+      const a = S.anchor + g.tStart, b = S.anchor + g.tEnd;
+      if (b < t0 || a > t1) continue;
+      const xa = xOf(Math.max(a, t0)), xb = xOf(Math.min(b, t1));
+      for (const p of P) ctx.fillRect(xa, p.top, Math.max(2, xb - xa), p.h);
+    }
+  }
+  const SM = S.samples;
+  const i0 = firstIdxWall(SM, t0 - C.POWER_DISPLAY_MS);
+
+  // ── 1단: 심박(빨강), HRVT1 점선
+  {
+    const p = P[0], hv = S.personal.HRVT1;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = i0; i < SM.length; i++) { const v = SM[i].hr; if (v != null && SM[i].wall >= t0) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+    if (!isFinite(lo)) { lo = 60; hi = 180; }
+    if (hv != null) { lo = Math.min(lo, hv); hi = Math.max(hi, hv); }
+    lo = Math.floor((lo - 5) / 10) * 10; hi = Math.ceil((hi + 5) / 10) * 10;
+    if (hi - lo < 30) hi = lo + 30;
+    const yOf = (v) => p.top + p.h - (v - lo) / (hi - lo) * p.h;
+    axisLabels(ctx, p, L, lo, hi, '심박');
+    if (hv != null) hDash(ctx, yOf(hv), L, W - Rm, '#ff8a80', `HRVT1 ${Math.round(hv)}`);
+    const pts = [];
+    let prevW = null;
+    for (let i = i0; i < SM.length; i++) {
+      const sm = SM[i];
+      if (sm.wall < t0) continue;
+      if (sm.hr == null) { pts.push(null); prevW = sm.wall; continue; }
+      if (prevW != null && sm.wall - prevW > C.CHART_BREAK_MS) pts.push(null);
+      pts.push([xOf(sm.wall), yOf(sm.hr)]); prevW = sm.wall;
+    }
+    strokeSeries(ctx, pts, '#ff6b6b', 2);
+  }
+
+  // ── 2단: 파워 3초(파랑), 존2 목표·PVT1_ss 점선, ERG 목표 계단선
+  {
+    const p = P[1], pv = S.personal.PVT1_ss;
+    const z2 = pv != null ? pv * S.settings.ZONE2_PCT : null;
+    const ser = [];
+    let qs = 0, qn = 0, j = i0;
+    for (let i = i0; i < SM.length; i++) {
+      const sm = SM[i];
+      if (sm.power != null) { qs += sm.power; qn++; }
+      while (j <= i && SM[j].wall <= sm.wall - C.POWER_DISPLAY_MS) { if (SM[j].power != null) { qs -= SM[j].power; qn--; } j++; }
+      if (sm.wall >= t0) ser.push({ wall: sm.wall, v: sm.power != null && qn > 0 ? qs / qn : null, target: sm.target });
+    }
+    let hi = 100;
+    for (const q of ser) { if (q.v != null) hi = Math.max(hi, q.v); if (q.target != null) hi = Math.max(hi, q.target); }
+    if (pv != null) hi = Math.max(hi, pv);
+    hi = Math.ceil(hi * 1.15 / 50) * 50;
+    const lo = 0, yOf = (v) => p.top + p.h - (v - lo) / (hi - lo) * p.h;
+    axisLabels(ctx, p, L, lo, hi, '파워');
+    if (z2 != null) hDash(ctx, yOf(z2), L, W - Rm, '#69db7c', `존2 목표 ${Math.round(z2)}`, true);
+    if (pv != null) hDash(ctx, yOf(pv), L, W - Rm, '#ffd43b', `PVT1_ss ${Math.round(pv)}`);
+    const tp = [];
+    let prev = null;
+    for (const q of ser) {
+      if (q.target == null) { tp.push(null); prev = null; continue; }
+      const x = xOf(q.wall);
+      if (prev && q.wall - prev.wall > C.CHART_BREAK_MS) tp.push(null);
+      else if (prev && prev.target !== q.target) tp.push([x, yOf(prev.target)]);
+      tp.push([x, yOf(q.target)]); prev = q;
+    }
+    strokeSeries(ctx, tp, '#d0bfff', 1.5);
+    const pts = [];
+    let prevW = null;
+    for (const q of ser) {
+      if (q.v == null) { pts.push(null); prevW = q.wall; continue; }
+      if (prevW != null && q.wall - prevW > C.CHART_BREAK_MS) pts.push(null);
+      pts.push([xOf(q.wall), yOf(q.v)]); prevW = q.wall;
+    }
+    strokeSeries(ctx, pts, '#4dabf7', 2);
+  }
+
+  // ── 3단: α1(초록), 0.75·0.50 점선, 무효 구간은 선을 끊음
+  {
+    const p = P[2], lo = C.CHART_ALPHA_MIN, hi = C.CHART_ALPHA_MAX;
+    const yOf = (v) => p.top + p.h - (clamp(v, lo, hi) - lo) / (hi - lo) * p.h;
+    axisLabels(ctx, p, L, lo, hi, 'α1', 1);
+    hDash(ctx, yOf(S.settings.ALPHA_VT1), L, W - Rm, '#69db7c', S.settings.ALPHA_VT1.toFixed(2));
+    hDash(ctx, yOf(S.settings.ALPHA_VT2), L, W - Rm, '#ff8a80', S.settings.ALPHA_VT2.toFixed(2));
+    const pts = [], dots = [];
+    let prevW = null;
+    for (let i = firstIdxWall(S.alpha, t0); i < S.alpha.length; i++) {
+      const a = S.alpha[i];
+      if (!a.valid) { pts.push(null); prevW = null; continue; }
+      if (prevW != null && a.wall - prevW > C.STEP_MS * 3) pts.push(null);
+      const xy = [xOf(a.wall), yOf(a.alpha1)];
+      pts.push(xy); dots.push(xy); prevW = a.wall;
+    }
+    strokeSeries(ctx, pts, '#51cf66', 2);
+    ctx.fillStyle = '#51cf66';
+    for (const d of dots) { ctx.beginPath(); ctx.arc(d[0], d[1], 1.8, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+
+/* 램프 결과 산점도(α1–HR, α1–파워, 회귀선 포함) */
+function drawScatter(cv, pts, fit, xLabel, marks) {
+  const W = cv.clientWidth || 300, H = cv.clientHeight || 190, dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.font = '10px system-ui, sans-serif';
+  const L = 34, R = 8, T = 16, B = 28;
+  if (!pts.length) {
+    ctx.fillStyle = '#8b949e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${xLabel}: 데이터 없음`, W / 2, H / 2); return;
+  }
+  let x0 = Infinity, x1 = -Infinity;
+  for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
+  for (const [v] of marks) if (v != null && isFinite(v)) { x0 = Math.min(x0, v); x1 = Math.max(x1, v); }
+  const pad = Math.max(2, (x1 - x0) * 0.06);
+  const dx0 = x0, dx1 = x1;
+  x0 -= pad; x1 += pad;
+  const y0 = 0.3, y1 = 1.2;
+  const X = (v) => L + (v - x0) / (x1 - x0) * (W - L - R);
+  const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1; ctx.strokeRect(L, T, W - L - R, H - T - B);
+  ctx.fillStyle = '#8b949e'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (const v of [0.4, 0.6, 0.8, 1.0, 1.2]) ctx.fillText(v.toFixed(1), L - 4, Y(v));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText(String(Math.round(dx0)), X(dx0), H - B + 3);
+  ctx.fillText(String(Math.round(dx1)), X(dx1), H - B + 3);
+  ctx.fillText(xLabel, (L + W - R) / 2, H - 13);
+  ctx.textAlign = 'left'; ctx.fillText('α1', 4, 2);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(L, T, W - L - R, H - T - B); ctx.clip();
+  hDash(ctx, Y(S.settings.ALPHA_VT1), L, W - R, '#69db7c', S.settings.ALPHA_VT1.toFixed(2));
+  hDash(ctx, Y(S.settings.ALPHA_VT2), L, W - R, '#ff8a80', S.settings.ALPHA_VT2.toFixed(2));
+  ctx.fillStyle = '#4dabf7';
+  for (const p of pts) { ctx.beginPath(); ctx.arc(X(p[0]), Y(clamp(p[1], y0, y1)), 2.6, 0, Math.PI * 2); ctx.fill(); }
+  if (isFinite(fit.slope) && isFinite(fit.intercept)) {
+    ctx.strokeStyle = fit.ok ? '#ffd43b' : '#6e7681'; ctx.lineWidth = 1.6; ctx.setLineDash(fit.ok ? [] : [3, 3]);
+    ctx.beginPath(); ctx.moveTo(X(x0), Y(fit.slope * x0 + fit.intercept)); ctx.lineTo(X(x1), Y(fit.slope * x1 + fit.intercept)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for (const [v, name] of marks) {
+    if (v == null || !isFinite(v)) continue;
+    const x = X(v);
+    ctx.strokeStyle = '#e6edf3'; ctx.setLineDash([2, 3]);
+    ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, H - B); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#e6edf3'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(`${name} ${Math.round(v)}`, x, T + 2);
+  }
+  ctx.restore();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑬ 세션·저장(Wake Lock 포함)
+   ════════════════════════════════════════════════════════════════════ */
+/* 로컬 시간대 오프셋을 포함한 ISO 8601(밀리초). toISOString(UTC) 사용 금지 */
+function localISO(ms) {
+  const d = new Date(Math.round(ms));
+  const p = (n, w) => String(n).padStart(w || 2, '0');
+  const off = -d.getTimezoneOffset(), sign = off >= 0 ? '+' : '-', oa = Math.abs(off);
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+    + `.${p(d.getMilliseconds(), 3)}${sign}${p(Math.floor(oa / 60))}:${p(oa % 60)}`;
+}
+function localDate(ms) { const d = new Date(ms), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+function fileStamp(ms) {
+  const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+/* 세션 구간의 RR로 CSV·RR 텍스트 생성(각 RR 시점의 가장 최근 α1 결과·1초 샘플) */
+function buildSessionFiles(s0, s1) {
+  const head = 'timestamp,rr_ms,hr_bpm,dfa_a1,artifact,power_w,cadence_rpm,target_w';
+  const lines = [head], rrLines = [];
+  if (S.anchor == null) return { csv: head + '\n', rrTxt: '', count: 0 };
+  const A = S.alpha, SM = S.samples;
+  let ai = 0, si = 0, lastA = null, lastS = null;
+  for (const r of S.rr) {
+    const w = S.anchor + r.t;
+    if (w < s0 || w > s1) continue;
+    while (ai < A.length && A[ai].wall <= w) lastA = A[ai++];
+    while (si < SM.length && SM[si].wall <= w) lastS = SM[si++];
+    const a1 = lastA && lastA.valid ? lastA.alpha1.toFixed(2) : '';
+    const pw = lastS && lastS.power != null ? String(Math.round(lastS.power)) : '';
+    const cad = lastS && lastS.cadence != null ? String(Math.round(lastS.cadence)) : '';
+    const tg = lastS && lastS.target != null ? String(Math.round(lastS.target)) : '';
+    lines.push(`${localISO(w)},${r.rr.toFixed(1)},${r.hr},${a1},${r.art ? 1 : 0},${pw},${cad},${tg}`);
+    rrLines.push(r.rr.toFixed(1));
+  }
+  return { csv: lines.join('\n') + '\n', rrTxt: rrLines.length ? rrLines.join('\n') + '\n' : '', count: rrLines.length };
+}
+
+function downloadText(name, text, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), C.REVOKE_DELAY_MS);   // 저장 후 revokeObjectURL
+}
+
+function startSession() {
+  if (S.session.active) return;
+  Object.assign(S.session, { active: true, start: Date.now(), end: 0, demo: S.demo.active, counts: { total: 0, art: 0, missing: 0 } });
+  S.wake.want = true;
+  requestWakeLock();
+  const noHr = !S.slots.hr.connected;
+  setMsg(`세션 시작 — 기록 중${S.demo.active ? '(데모: hrv-demo- 파일로 따로 저장)' : ''}${noHr ? ' · 심박계가 연결되지 않았습니다' : ''}`, noHr ? 'warn' : 'ok');
+  render();
+}
+function endSession() {
+  const ss = S.session;
+  if (!ss.active) return;
+  ss.active = false; ss.end = Date.now();
+  releaseWakeLock();
+  const f = buildSessionFiles(ss.start, ss.end);
+  if (!f.count) { setMsg('세션 중 기록된 RR이 없어 파일을 만들지 않았습니다.', 'warn'); render(); return; }
+  const base = `hrv-${ss.demo ? 'demo-' : ''}${fileStamp(ss.start)}`;
+  S.lastFiles = [{ name: `${base}.csv`, text: f.csv, mime: 'text/csv' }, { name: `${base}-rr.txt`, text: f.rrTxt, mime: 'text/plain' }];
+  downloadText(S.lastFiles[0].name, S.lastFiles[0].text, S.lastFiles[0].mime);
+  setTimeout(() => downloadText(S.lastFiles[1].name, S.lastFiles[1].text, S.lastFiles[1].mime), C.DOWNLOAD_GAP_MS);
+  renderFiles();
+  setMsg(`저장: ${base}.csv, ${base}-rr.txt (RR ${f.count}개) — 두 번째 파일이 안 받아지면 아래 [다시 받기]를 누르세요.`, 'ok');
+  render();
+}
+function renderFiles() {
+  const box = $('files');
+  box.textContent = '';
+  for (const f of S.lastFiles) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = `다시 받기: ${f.name}`;
+    b.addEventListener('click', () => { downloadText(f.name, f.text, f.mime); setMsg(`${f.name} 다시 저장`); });
+    box.append(b);
+  }
+  box.hidden = !S.lastFiles.length;
+}
+
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) {
+    setMsg('이 브라우저는 화면 꺼짐 방지(Wake Lock)를 지원하지 않습니다 — 기기 설정에서 화면 자동 꺼짐 시간을 늘리세요.', 'warn');
+    render(); return;
+  }
+  if (S.wake.lock || document.visibilityState !== 'visible') return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    S.wake.lock = lock;
+    lock.addEventListener('release', () => { if (S.wake.lock === lock) S.wake.lock = null; render(); });
+  } catch (e) {
+    console.warn('Wake Lock 실패', e);
+    setMsg(`화면 꺼짐 방지 실패: ${errText(e)}`, 'warn');
+  }
+  render();
+}
+function releaseWakeLock() {
+  S.wake.want = false;
+  const l = S.wake.lock;
+  S.wake.lock = null;
+  if (l) l.release().catch(() => {});
+  render();
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑭ 데모 모드 — 가짜 기기가 실제 바이트 패킷을 ④ 파서부터 같은 경로로 흘려보냄
+   ════════════════════════════════════════════════════════════════════ */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function makeGauss(rng) {                         // Box–Muller 표준정규
+  let spare = null;
+  return function () {
+    if (spare != null) { const v = spare; spare = null; return v; }
+    let u = 0;
+    while (u <= Number.EPSILON) u = rng();
+    const v = rng(), r = Math.sqrt(-2 * Math.log(u));
+    spare = r * Math.sin(2 * Math.PI * v);
+    return r * Math.cos(2 * Math.PI * v);
+  };
+}
+function resetErgState() {
+  Object.assign(S.erg, { mode: 'off', target: null, desired: null, granted: false, pending: null, note: null,
+    zone2Base: null, zone2Start: 0, lastAuto: 0, autoMsg: '', autoMsgUntil: 0, limitReached: false });
+}
+function startDemo() {
+  const busy = Object.values(S.slots).some((sl) => !sl.fake && sl.device && (sl.connected || sl.reconnecting || sl.status === '연결 중'));
+  if (busy) { setMsg('실제 기기가 연결돼 있어 데모를 시작할 수 없습니다 — 페이지를 새로 고친 뒤 데모를 시작하세요(데모와 실제 기록은 섞지 않음).', 'warn'); return; }
+  if (S.session.active) { setMsg('기록 중에는 데모를 시작할 수 없습니다 — 먼저 [기록 종료·저장]을 누르세요.', 'warn'); return; }
+  for (const sl of Object.values(S.slots)) if (sl.device && !sl.fake) detachDevice(sl);
+  resetErgState();
+  for (const [k, name] of [['hr', '데모 심박계'], ['pm', '데모 파워미터'], ['tr', '데모 로라']]) {
+    const sl = S.slots[k];
+    Object.assign(sl, { fake: true, device: { name, id: 'demo-' + k }, status: '연결됨', battery: 100, batteryNote: '', chars: {}, manual: false });
+  }
+  S.slots.tr.chars.cp = makeFakeCp();
+  S.tr.range = { ...C.DEMO_POWER_RANGE }; S.tr.statusText = ''; S.tr.lastResult = '';
+  S.demo.active = true; S.demo.ergLog = [];
+  S.session.end = 0;
+  restartDemoScenario();
+  clearInterval(S.demo.timer);
+  S.demo.timer = setInterval(demoTick, C.DEMO_TICK_MS);
+  setMsg('데모 모드 시작 — 가짜 심박계·파워미터·로라가 실제 바이트 패킷을 보냅니다(12분 시나리오 반복).', 'ok');
+  render();
+}
+function stopDemo() {
+  if (!S.demo.active) return;
+  if (S.session.active) { setMsg('데모 기록 중입니다 — 먼저 [기록 종료·저장]을 누르세요.', 'warn'); return; }
+  clearInterval(S.demo.timer); S.demo.timer = null; S.demo.active = false;
+  if (S.ramp.active) { S.ramp.active = false; S.ramp.endReason = '데모 종료'; }
+  for (const sl of Object.values(S.slots)) {
+    if (sl.fake) Object.assign(sl, { fake: false, device: null, status: '대기', battery: null, batteryNote: '', chars: {} });
+  }
+  resetErgState();
+  S.tr.range = null; S.tr.statusText = ''; S.tr.lastResult = '';
+  if (S.session.demo) S.session.end = 0;
+  resetData();
+  setMsg('데모 종료 — 데모 데이터를 모두 지웠습니다.');
+  render();
+}
+/* 시나리오를 0초부터(데이터 초기화, 같은 시드) */
+function restartDemoScenario() {
+  resetData();
+  const d = S.demo;
+  d.start = Date.now(); d.rng = mulberry32(C.DEMO_SEED); d.gauss = makeGauss(d.rng);
+  d.x = 0; d.beatMs = 0; d.queue = [];
+}
+/* 박동 하나 생성: RR = 60000/평균HR + 10 ms × AR(1) 잡음, 0.5% 누락·0.5% 추가 박동 */
+function demoGenBeat(d) {
+  const cyc = C.DEMO_CYCLE_S * 1000;
+  const ph = (d.beatMs % cyc) / cyc;
+  const meanHr = C.DEMO_HR_FROM + C.DEMO_HR_RISE * ph;
+  const phi = C.DEMO_PHI_FROM - C.DEMO_PHI_DROP * ph;
+  d.x = phi * d.x + d.gauss();
+  const rr = 60000 / meanHr + C.DEMO_RR_NOISE_MS * d.x;
+  const u = d.rng();
+  const outs = u < C.DEMO_ART_PROB ? [rr * 2] : (u < 2 * C.DEMO_ART_PROB ? [rr / 2, rr / 2] : [rr]);
+  for (const v of outs) {
+    const raw = clamp(Math.round(v / 1000 * 1024), 1, 65535);   // 1/1024초 단위로 전송
+    d.beatMs += raw / 1024 * 1000;
+    d.queue.push({ end: d.beatMs, raw });
+  }
+}
+function makeHrPacket(hr, raws) {                  // flags 0x16: 접촉 감지·지원, RR 포함, HR uint8
+  const dv = new DataView(new ArrayBuffer(2 + raws.length * 2));
+  dv.setUint8(0, 0x16); dv.setUint8(1, clamp(Math.round(hr), 0, 255));
+  raws.forEach((r, i) => dv.setUint16(2 + i * 2, r, true));
+  return dv;
+}
+function makePmPacket(power, elMs) {               // flags 0x0020: 크랭크 데이터
+  const period = 60000 / C.DEMO_CADENCE;
+  const revs = Math.floor(elMs / period);
+  const evt = Math.round(revs * period / 1000 * 1024) % 65536;
+  const dv = new DataView(new ArrayBuffer(8));
+  dv.setUint16(0, 0x0020, true); dv.setInt16(2, power, true);
+  dv.setUint16(4, revs % 65536, true); dv.setUint16(6, evt, true);
+  return dv;
+}
+function makeIbdPacket(power) {                    // flags 0x0044: 속도·케이던스·파워
+  const dv = new DataView(new ArrayBuffer(8));
+  dv.setUint16(0, 0x0044, true); dv.setUint16(2, C.DEMO_SPEED_RAW, true);
+  dv.setUint16(4, C.DEMO_CADENCE * 2, true); dv.setInt16(6, power, true);
+  return dv;
+}
+/* 가짜 로라 제어점: 명령을 기록하고 [0x80, opcode, 0x01] 응답 */
+function makeFakeCp() {
+  return {
+    writeValueWithResponse(data) {
+      const bytes = Array.from(data instanceof Uint8Array ? data : new Uint8Array(data.buffer || data));
+      S.demo.ergLog.push({ wall: Date.now(), bytes });
+      console.log('[데모 로라] 제어 명령', bytes.map(hex2).join(' '));
+      setTimeout(() => handleCpData(new DataView(Uint8Array.of(FTMS.OP_RESPONSE, bytes[0], FTMS.RESULT_OK).buffer)), C.DEMO_CP_DELAY_MS);
+      return Promise.resolve();
+    },
+  };
+}
+function demoTick() {
+  const d = S.demo;
+  if (!d.active) return;
+  const now = Date.now();
+  const elMs = now - d.start;
+  const cs = (elMs / 1000) % C.DEMO_CYCLE_S;      // 시나리오 경과 초
+  const raws = [];
+  for (;;) {                                       // 지난 1초 안에 끝난 박동
+    if (!d.queue.length) demoGenBeat(d);
+    if (d.queue[0].end > elMs) break;
+    raws.push(d.queue.shift().raw);
+  }
+  const meanHr = C.DEMO_HR_FROM + C.DEMO_HR_RISE * cs / C.DEMO_CYCLE_S;
+  const inGap = cs >= C.DEMO_GAP_FROM_S && cs < C.DEMO_GAP_TO_S;   // 7분째 4초간 심박 패킷 미전송
+  if (!inGap) handleHrData(makeHrPacket(meanHr, raws), now);
+  const p = Math.round(C.DEMO_POWER_FROM + C.DEMO_POWER_SLOPE_PER_MIN * cs / 60 + C.DEMO_POWER_SD * d.gauss());
+  handlePmData(makePmPacket(p, elMs), now);
+  handleIbdData(makeIbdPacket(p), now);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑮ 자체 테스트(로드 시 자동 실행)
+   ════════════════════════════════════════════════════════════════════ */
+function runSelfTests() {
+  const results = [];
+  const origWarn = console.warn;
+  console.warn = () => {};                         // 일부러 잘못된 패킷을 넣으므로 경고를 잠시 숨김
+  const T = (name, fn) => {
+    try { const r = fn(); results.push({ name, ok: r === true, detail: r === true ? '' : String(r) }); }
+    catch (e) { results.push({ name, ok: false, detail: '예외: ' + errText(e) }); }
+  };
+  const extra = {};
+  try {
+    const hx = (s) => new DataView(Uint8Array.from(s.trim().split(/\s+/).map((h) => parseInt(h, 16))).buffer);
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const near = (a, b) => Math.abs(a - b) < 1e-9;
+    const hrm = (hex, hr, rr, contact) => {
+      const p = parseHRM(hx(hex));
+      if (!p) return 'null 반환';
+      if (p.hr !== hr) return `hr ${p.hr} (기대 ${hr})`;
+      const got = p.rr.map(r1);
+      if (got.length !== rr.length || got.some((v, i) => !near(v, rr[i]))) return `rr [${got}] (기대 [${rr}])`;
+      if (p.contact !== contact) return `contact ${p.contact} (기대 ${contact})`;
+      return true;
+    };
+    T('1 심박 기본', () => hrm('10 48 00 04', 72, [1000.0], 'unsupported'));
+    T('2 심박 RR 2개·접촉 양호', () => hrm('16 8C C0 01 80 01', 140, [437.5, 375.0], 'ok'));
+    T('3 심박 uint16·에너지 건너뜀', () => hrm('19 96 00 10 00 9A 01', 150, [400.4], 'unsupported'));
+    T('4 심박 접촉 불량', () => hrm('14 50 00 03', 80, [750.0], 'bad'));
+    T('5 심박 RR 홀수 바이트 → null', () => parseHRM(hx('10 48 00')) === null || 'null이 아님');
+    const cpm = (hex, power, revs, time) => {
+      const p = parseCPM(hx(hex));
+      if (!p) return 'null 반환';
+      if (p.power !== power) return `power ${p.power} (기대 ${power})`;
+      if (p.crankRevs !== revs || p.crankTime !== time) return `crank ${p.crankRevs}/${p.crankTime} (기대 ${revs}/${time})`;
+      return true;
+    };
+    T('6 파워 기본', () => cpm('00 00 C8 00', 200, null, null));
+    T('7 파워 밸런스 건너뜀+크랭크', () => cpm('21 00 2C 01 64 0C 00 00 08', 300, 12, 2048));
+    T('8 파워 토크·휠 건너뜀+크랭크', () => cpm('34 00 96 00 10 00 01 00 00 00 00 08 05 00 00 0C', 150, 5, 3072));
+    T('9 케이던스(롤오버 포함)', () => {
+      const a = r1(cadenceFrom(10, 1024, 11, 1706)), b = r1(cadenceFrom(65535, 65000, 0, 300));
+      return (near(a, 90.1) && near(b, 73.5)) || `${a}, ${b} (기대 90.1, 73.5)`;
+    });
+    const ibd = (hex, power, cadence, speed) => {
+      const p = parseIBD(hx(hex));
+      if (!p) return 'null 반환';
+      const eq = (x, y) => (x == null && y == null) || (x != null && y != null && near(x, y));
+      return (eq(p.power, power) && eq(p.cadence, cadence) && eq(p.speed, speed)) || `power ${p.power}, cadence ${p.cadence}, speed ${p.speed}`;
+    };
+    T('10 로라 속도·케이던스·파워', () => ibd('44 00 B8 0B B4 00 C8 00', 200, 90.0, 30.00));
+    T('11 로라 저항 건너뜀', () => ibd('61 00 32 00 FA 00', 250, null, null));
+    T('12 목표 파워 명령', () => {
+      const a = cmdSetPower(150).map(hex2).join(' '), b = cmdSetPower(300).map(hex2).join(' ');
+      return (a === '05 96 00' && b === '05 2C 01') || `${a} / ${b}`;
+    });
+    const g = makeGauss(mulberry32(C.TEST_SEED));
+    const white = Array.from({ length: C.TEST_DFA_N }, () => g());
+    const aw = dfaAlpha1(white);
+    extra.white = aw;
+    T('DFA 백색잡음', () => (aw >= C.TEST_WHITE_RANGE[0] && aw <= C.TEST_WHITE_RANGE[1]) || `α1 ${aw.toFixed(3)}: 범위 ${C.TEST_WHITE_RANGE.join('~')} 밖`);
+    const ar = [];
+    let x = 0;
+    for (let i = 0; i < C.TEST_DFA_N + C.TEST_AR1_BURN; i++) { x = C.TEST_AR1_PHI * x + g(); if (i >= C.TEST_AR1_BURN) ar.push(x); }
+    const aa = dfaAlpha1(ar);
+    extra.ar1 = aa;
+    T('DFA AR(1)', () => (aa >= C.TEST_AR1_RANGE[0] && aa <= C.TEST_AR1_RANGE[1]) || `α1 ${aa.toFixed(3)}: 범위 ${C.TEST_AR1_RANGE.join('~')} 밖`);
+  } finally {
+    console.warn = origWarn;
+  }
+  results.extra = extra;
+  return results;
+}
+function renderSelfTest(results) {
+  const fail = results.filter((r) => !r.ok), ex = results.extra || {};
+  const el = $('selfTest');
+  el.textContent = `자체 테스트 ${results.length - fail.length}/${results.length} 통과`
+    + (isFinite(ex.white) ? ` · DFA 백색잡음 α1 ${ex.white.toFixed(3)}(기대 ${C.TEST_WHITE_RANGE.join('~')})` : '')
+    + (isFinite(ex.ar1) ? ` · AR(1) φ=${C.TEST_AR1_PHI} α1 ${ex.ar1.toFixed(3)}(기대 ${C.TEST_AR1_RANGE.join('~')})` : '')
+    + (fail.length ? ` · 실패: ${fail.map((r) => r.name).join(', ')}` : '');
+  el.className = 'selftest small' + (fail.length ? ' bad' : '');
+  const b = $('bannerTest');
+  b.hidden = !fail.length;
+  if (fail.length) b.textContent = `⚠ 자체 테스트 실패 ${fail.length}건: ${fail.map((r) => `${r.name}(${r.detail})`).join(' / ')} — 계산 결과를 신뢰하지 마세요.`;
+  if (fail.length) console.error('[자체 테스트 실패]', fail); else console.log('[자체 테스트] 모두 통과', ex);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   ⑯ 이벤트 바인딩·주기 작업
+   ════════════════════════════════════════════════════════════════════ */
+/* 1초마다: 파워·심박 샘플, 지표, 램프·자동 하향, 화면 */
+function secondTick() {
+  const now = Date.now();
+  const src = powerSource(now);
+  S.metrics.src = src;
+  S.metrics.cadence = src ? src.cadence : null;
+  S.samples.push({ wall: now, power: src ? src.power : null, cadence: src ? src.cadence : null,
+    hr: freshHr(now), target: S.erg.mode !== 'off' ? S.erg.target : null });
+  updateMetrics(now);
+  updateSegment(now);
+  S.metrics.drift = computeDrift(now);
+  const p = S.personal, hr = freshHr(now);
+  if (p.HRVT1 != null && hr != null && hr > p.HRVT1 + S.settings.HR_BAND) { if (S.hrHighStart == null) S.hrHighStart = now; }
+  else S.hrHighStart = null;
+  rampTick(now);
+  autoLowerTick(now);
+  render(now);
+}
+
+function onChipClick(kind) {
+  const sl = S.slots[kind];
+  if (sl.fake) { setMsg(`${sl.label}: 데모 기기`); return; }
+  if (sl.connected) { setMsg(`${sl.label}: ${sl.name} 연결됨${sl.battery != null ? ` · 배터리 ${sl.battery}%` : ''}`); return; }
+  if (sl.device) { reconnectOnce(sl); return; }
+  setMsg(`${sl.label}: 연결된 기기 없음 — [${sl.label} 연결] 버튼을 누르세요.`);
+}
+function onVisibility() {
+  if (document.visibilityState !== 'visible') return;
+  if (S.wake.want && !S.wake.lock) requestWakeLock();
+  if (S.anchor != null) alphaTick();               // 화면으로 돌아오면 즉시 재계산·재그리기
+  render();
+}
+function onBeforeUnload(e) {
+  if (!S.session.active) return undefined;
+  e.preventDefault(); e.returnValue = '';
+  return '';
+}
+
+function init() {
+  loadSettings(); loadPersonal(); buildSettingsForm();
+  $('bannerBle').hidden = !!navigator.bluetooth;
+  $('bannerSecure').hidden = !!window.isSecureContext;
+  const on = (id, fn) => $(id).addEventListener('click', fn);
+  on('btnHr', () => connectNew('hr', 'hr'));
+  on('btnHrAll', () => connectNew('hr', 'hrAll'));
+  on('btnPm', () => connectNew('pm', 'pm'));
+  on('btnTr', () => connectNew('tr', 'tr'));
+  on('btnPrev', connectPrevious);
+  on('btnReconnect', reconnectAll);
+  on('chipHr', () => onChipClick('hr'));
+  on('chipPm', () => onChipClick('pm'));
+  on('chipTr', () => onChipClick('tr'));
+  on('btnSession', () => (S.session.active ? endSession() : startSession()));
+  on('btnZone2', ergZone2);
+  on('btnMinus', () => ergAdjust(-1));
+  on('btnPlus', () => ergAdjust(1));
+  on('btnRamp', openRampDialog);
+  on('btnRampStart', onRampStartClick);
+  on('btnRampCancel', () => { $('dlgRamp').close(); setMsg('램프 테스트 취소'); });
+  on('btnRampEnd', () => endRamp('사용자 종료'));
+  on('btnResSave', saveRampResult);
+  on('btnResClose', () => { $('dlgResult').close(); setMsg('램프 결과 창을 닫았습니다(저장하지 않음).'); });
+  on('btnSettings', openSettings);
+  on('btnSetSave', saveSettingsForm);
+  on('btnSetCancel', () => { $('dlgSettings').close(); setMsg('설정 변경 취소'); });
+  on('btnPersonalReset', resetPersonal);
+  on('btnDemo', () => (S.demo.active ? stopDemo() : startDemo()));
+  on('btnErgStop', ergStop);
+  on('btnWake', () => {
+    if (S.wake.want) { releaseWakeLock(); setMsg('화면 꺼짐 방지 OFF'); }
+    else { S.wake.want = true; setMsg('화면 꺼짐 방지 요청 중…'); requestWakeLock(); }
+  });
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('beforeunload', onBeforeUnload);
+  window.addEventListener('resize', () => drawChart(Date.now()));
+  S.selfTest = runSelfTests();
+  renderSelfTest(S.selfTest);
+  setInterval(secondTick, C.SAMPLE_MS);
+  setInterval(scheduleAlpha, C.STEP_MS);
+  render();
+}
+
+/* 디버깅·검증용 */
+window.__HRV = { S, C, UUID, FTMS, parseHRM, parseCPM, parseIBD, cadenceFrom, cmdSetPower, dfaAlpha1, runSelfTests,
+  buildSessionFiles, localISO, analyzeRamp, alphaTick, secondTick, handleHrData, handleCpData, render };
+
+init();
+</script>
+</body>
+</html>
